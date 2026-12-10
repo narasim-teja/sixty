@@ -6,9 +6,9 @@
   offset 24  settled_unix: int64 LE, minute start: every minute before it is final
   offset 32  readings: int16 LE per second (0.1 mHz from 60 Hz), GAP where there is none
 
-The API writes the file from the keeper's minutes; `enf search --reference FILE` memory-maps it,
-so a search over weeks of log reads no JSON. `enf pack` builds one from minute-record JSONL files
-(the keeper's line format).
+`enf pack` builds the file from minute-record JSONL files (the keeper's line format), and `enf search
+--reference FILE` memory-maps it, so a search over weeks of log reads no JSON. The API builds its
+series in memory, a day at a time (api/log.py).
 """
 import json
 import struct
@@ -113,6 +113,18 @@ class Series:
             i = r["minute_start_unix"] - t0
             q[i:i + READINGS_PER_MINUTE] = r["readings"]
         return cls(bytes(keeper_id), t0, int(starts[-1]) + 60 if settled_unix is None else settled_unix, q)
+
+    @classmethod
+    def join(cls, parts):
+        """One series from several of the same keeper's, strictly ascending, GAP between them."""
+        for a, b in zip(parts, parts[1:]):
+            if b.t0 < a.end:
+                raise ReferenceInputError(f"the series starting at {b.t0} overlaps the one ending at {a.end}")
+        t0 = parts[0].t0
+        q = np.full(parts[-1].end - t0, GAP, dtype="<i2")
+        for p in parts:
+            q[p.t0 - t0:p.end - t0] = p.q
+        return cls(parts[0].keeper_id, t0, parts[-1].settled_unix, q)
 
 
 def read_jsonl(paths):

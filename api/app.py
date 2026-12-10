@@ -64,7 +64,7 @@ def build(log, data_dir, web_origin=None, ip_header=None, now=time.time):
     async def upload(request: Request, from_unix: Unix = None, to_unix: Unix = None):
         window = check_window(from_unix, to_unix, now())
         size = declared_size(request)
-        if log.series() is None:
+        if await asyncio.to_thread(log.series) is None:       # it may have to read the log first
             raise HTTPException(503, "the log is not available yet")
         if clips.backlog() >= limits.BACKLOG:
             raise HTTPException(503, "too many clips are waiting; try again in a minute", {"retry-after": "60"})

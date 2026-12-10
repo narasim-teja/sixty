@@ -612,6 +612,15 @@ def test_series_round_trips_and_rejects_what_is_not_one(tmp_path):
         Series.read(tmp_path / "missing")
 
 
+def test_series_join_refuses_overlap():
+    def part(start):
+        return Series.from_records([minute_record(start, np.full(60, 60.0), 0)])
+    assert Series.join([part(60), part(240)]).minutes_with_readings().tolist() == [60, 240]
+    for starts in ((60, 60), (120, 60)):
+        with pytest.raises(ReferenceInputError):
+            Series.join([part(t) for t in starts])
+
+
 def test_series_from_records_rejects_malformed_input(tmp_path):
     rec = lambda m: {"v": 1, "minute_start_unix": m, "clock_offset_ms": None, "readings": [0] * 60}  # noqa: E731
     with pytest.raises(ReferenceInputError, match="not after"):

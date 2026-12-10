@@ -13,12 +13,13 @@ RECHECK_S = 5
 
 
 class Log:
-    """The reference series over every minute in `directory`, re-read when its files change."""
+    """The reference series over every minute in `directory`. Each day's file is parsed only when it
+    changes, and kept as its int16 readings: a new minute costs one day's parsing however long the log."""
 
     def __init__(self, directory, start_unix=limits.LOG_START_UNIX):
         self.dir, self.start = Path(directory), start_unix
         self._lock = threading.Lock()
-        self._days = {}              # path -> (stat key, records)
+        self._days = {}              # path -> (stat key, the day's Series or None)
         self._series = None
         self._checked = -RECHECK_S
 
@@ -40,12 +41,16 @@ class Log:
             stat = path.stat()
             key = (stat.st_mtime_ns, stat.st_size)
             old = self._days.get(path)
-            days[path] = old if old and old[0] == key else (key, jsonl.read(path))
-        if days == self._days:
+            days[path] = old if old and old[0] == key else (key, self._day(path))
+        if days.keys() == self._days.keys() and all(days[p] is self._days[p] for p in days):
             return
-        records = [r for _, day in days.values() for r in day if r["minute_start_unix"] >= self.start]
-        self._series = Series.from_records(records) if records else None
+        parts = [day for _, day in days.values() if day]
+        self._series = Series.join(parts) if parts else None
         self._days = days
+
+    def _day(self, path):
+        records = [r for r in jsonl.read(path) if r["minute_start_unix"] >= self.start]
+        return Series.from_records(records) if records else None
 
 
 def stale(series, now):

@@ -14,6 +14,7 @@ from api.check import check
 from api.clips import Clips
 from api.log import Log
 from api.verdict import decide, load_policy
+from enf import jsonl
 from enf.readings import minute_record
 from enf.series import Series
 from enf.synth import FS, grid, phone_clip, write_wav
@@ -231,6 +232,24 @@ def test_the_log_ignores_mistimed_minutes_and_survives_a_damaged_file(world, tmp
     with open(tmp_path / "log/20261206.jsonl", "a") as fh:
         fh.write("\n")                                          # ... or really damaged
     assert log.series().end == START + 600
+
+
+def test_a_new_minute_re_reads_only_its_own_day(world, tmp_path, monkeypatch):
+    monkeypatch.setattr("api.log.RECHECK_S", 0)
+    read, parsed = jsonl.read, []
+    monkeypatch.setattr(jsonl, "read", lambda p: (parsed.append(p.name), read(p))[1])
+    records = world[1]
+    first, second = tmp_path / "20261206.jsonl", tmp_path / "20261207.jsonl"
+    first.write_text("".join(json.dumps(r) + "\n" for r in records[:20]))
+    second.write_text("".join(json.dumps(r) + "\n" for r in records[25:30]))      # minutes 20-24 are missing
+    log = Log(tmp_path)
+    log.series()
+    with open(second, "a") as fh:
+        fh.write(json.dumps(records[30]) + "\n")
+    s, want = log.series(), Series.from_records(records[:20] + records[25:31])
+    assert parsed == [first.name, second.name, second.name]
+    assert (s.t0, s.end, s.settled_unix) == (want.t0, want.end, want.settled_unix) and np.array_equal(s.q, want.q)
+    assert log.series() is s                                    # nothing changed: nothing rebuilt
 
 
 # ---------------------------------------------------------------- the verdict
