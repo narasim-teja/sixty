@@ -1,7 +1,9 @@
 """The API against a synthetic log and clips with known truth. Nothing is mocked but the clock."""
 import json
 import re
+import sqlite3
 import time
+from contextlib import closing
 from pathlib import Path
 
 import numpy as np
@@ -99,10 +101,12 @@ def test_a_clip_is_dated_and_its_file_deleted(api, world, tmp_path):
     assert abs(a["start_unix"] - (START + AT)) <= 1
     assert a["chance_of_coincidence"] <= POLICY["found"]["max_p_false"]
     assert a["hum"]["harmonic"] == 120
-    trace = a["trace"]                      # the clip's own seconds, and the grid under them
+    trace = a["trace"]                      # the clip's own hum, and nothing of the private log
+    assert set(trace) == {"start_unix", "clip_mhz"}
     assert trace["start_unix"] - a["start_unix"] in range(0, 10)
-    assert len(trace["clip_mhz"]) == len(trace["grid_mhz"]) <= CLIP_S
-    pairs = [(c, g) for c, g in zip(trace["clip_mhz"], trace["grid_mhz"]) if c is not None and g is not None]
+    assert len(trace["clip_mhz"]) <= CLIP_S
+    log = Series.from_records(world[1]).mhz(trace["start_unix"], trace["start_unix"] + len(trace["clip_mhz"]))
+    pairs = [(c, g) for c, g in zip(trace["clip_mhz"], log) if c is not None]
     assert len(pairs) > CLIP_S * 0.8 and np.std([c - g for c, g in pairs]) < 3
     assert list((tmp_path / "data/clips").iterdir()) == []
 
@@ -123,6 +127,15 @@ def test_files_that_are_not_recordings_are_rejected(api, world, tmp_path):
     for path in (playlist, concat):
         a = settle(client, send(client, path).json()["id"])["answer"]
         assert (a["verdict"], a["reason"]) == ("rejected", "undecodable"), path.name
+
+
+def test_an_answer_stored_with_the_logs_readings_does_not_show_them(api, world, tmp_path):
+    client, _ = api()
+    clip_id = send(client, world[0] / "clip.wav").json()["id"]
+    trace = settle(client, clip_id)["answer"]["trace"]
+    with closing(sqlite3.connect(tmp_path / "data/sixty.db")) as db, db:
+        db.execute("UPDATE clips SET result = json_set(result, '$.trace.grid_mhz', json('[1.5, 2.5]')) WHERE id = ?", (clip_id,))
+    assert client.get(f"/clips/{clip_id}").json()["answer"]["trace"] == trace
 
 
 def test_a_file_that_takes_too_long_to_read_is_given_up_on(api, world, monkeypatch):

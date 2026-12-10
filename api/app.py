@@ -112,7 +112,8 @@ def public(row):
             "uncertainty_s": s["offset_uncertainty_s"] if found else None,
             "chance_of_coincidence": s["p_false"] if found else None,
             "searched": r["searched"],
-            "trace": r["trace"],
+            # By name: answers stored before 2026-12-11 also hold the log's readings, which are private.
+            "trace": r["trace"] and {k: r["trace"][k] for k in ("start_unix", "clip_mhz")},
             "hum": r["hum"] and {k: r["hum"][k] for k in ("usable", "harmonic", "snr_db", "usable_seconds", "clip_seconds")},
         }
     return out

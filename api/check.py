@@ -21,7 +21,7 @@ def check(path, uploaded_unix, window, series, policy):
       hum       what the hum check measured
       searched  the span of recording starts looked at
       scores    the search's numbers
-      trace     when found: the clip's hum and the grid's, second by second (trace_of)
+      trace     when found: the clip's own hum, second by second (trace_of)
       log_needed_unix  the log must reach this second for the search to be complete
     """
     out = {"verdict": "rejected", "reason": None, "detail": None, "hum": None, "searched": None, "scores": None, "trace": None, "log_needed_unix": None}
@@ -53,17 +53,13 @@ def check(path, uploaded_unix, window, series, policy):
     reason = "no_reference" if scores is None else decide(scores, policy)
     out.update(verdict="found" if reason == "found" else "not_found", reason=reason, scores=scores)
     if reason == "found":
-        out["trace"] = trace_of(report.best.readings, series, scores["best"]["start_unix"])
+        out["trace"] = trace_of(report.best.readings, scores["best"]["start_unix"])
     return out
 
 
-def trace_of(readings, series, start_unix):
-    """The match, to draw: mHz from 60 Hz each second, null where there is no reading. It covers only
-    the clip's own seconds, whose hum whoever has the clip already has, so it gives away no more of the
-    private log."""
+def trace_of(readings, start_unix):
+    """The clip's hum where it was found, to draw: mHz from 60 Hz each second, null where there is no
+    reading. Never the log's own readings, not even for the clip's seconds: a clip can end in guessed hum
+    and still be found, so they would tell the guesser the true values, a minute at a time."""
     first, clip = clip_vector(readings)
-    begin = start_unix + first
-
-    def plain(mhz):
-        return [None if np.isnan(x) else round(float(x), 1) for x in mhz]
-    return {"start_unix": begin, "clip_mhz": plain(clip), "grid_mhz": plain(series.mhz(begin, begin + len(clip)))}
+    return {"start_unix": start_unix + first, "clip_mhz": [None if np.isnan(x) else round(float(x), 1) for x in clip]}
