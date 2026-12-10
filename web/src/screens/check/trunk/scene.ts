@@ -5,14 +5,14 @@
  */
 import {
   ClampToEdgeWrapping, Color, DataTexture, DataUtils, DepthTexture, DoubleSide, GLSL3, Group, HalfFloatType, LinearFilter, Matrix4, Mesh,
-  NearestFilter, OrthographicCamera, PerspectiveCamera, Plane, Raycaster, RGFormat, Scene, ShaderMaterial, UnsignedIntType,
+  NearestFilter, OrthographicCamera, PerspectiveCamera, Plane, PlaneGeometry, Raycaster, RepeatWrapping, RGFormat, Scene, ShaderMaterial, UnsignedIntType,
   Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type BufferGeometry,
 } from "three";
 import { trunkGeometry, wedgeGeometry } from "./geometry.ts";
 import type { Inks } from "../../../ui/inks.ts";
 import { poseOf, Spring, type Pose, type Step } from "./motion.ts";
-import { GAP, INNER, NOTCH, OUTER, ringAt } from "./shape.ts";
-import { FRAGMENT, SHADOW_FRAGMENT, VERTEX } from "./shaders.ts";
+import { GAP, INNER, NOTCH, OUTER, place, ringAt } from "./shape.ts";
+import { BARK_FRAGMENT, BARK_VERTEX, FRAGMENT, SHADOW_FRAGMENT, VERTEX } from "./shaders.ts";
 import { secondsPerRing, type Relief } from "./track.ts";
 
 /** What the pointer is over: the trunk or the wedge, and how far out, 0 (first second) to 1 (last). */
@@ -22,6 +22,8 @@ export interface TrunkScene {
   setTrunk(relief: Relief): void;
   setWedge(relief: Relief | null): void;
   setStep(step: Step): void;
+  /** Show an ordinary tree with yearly rings, or the grid. */
+  setTree(on: boolean): void;
   /** 0 to 1: how much of the recording has been sent. */
   setFill(share: number): void;
   /** A recording is being dragged over the page. */
@@ -31,10 +33,14 @@ export interface TrunkScene {
   /** Turn the trunk by hand, in pixels; it keeps the turn until the step changes. */
   turn(dx: number, dy: number): void;
   touch(x: number, y: number): Touch | null;
+  /** Where a ring is, at an angle round from the notch, in CSS px. */
+  locate(on: Touch["on"], along: number, theta: number): { x: number; y: number };
   /** Where the middle of the notch is, in CSS px, and whether it faces the viewer. */
   notch(): { x: number; y: number; facing: boolean };
   /** Centre the trunk at this share of the canvas, with this share of its height to fill. */
   resize(width: number, height: number, centre: { x: number; y: number }, zoom: number): void;
+  /** Draw at a share of full resolution: for a device that can't keep up. */
+  setSharpness(share: number): void;
   frame(dt: number): void;
   dispose(): void;
 }
@@ -61,7 +67,7 @@ class Piece {
     this.uniforms = {
       ...shared,
       uData: { value: this.data }, uMix: { value: 1 }, uGrow: { value: 0 }, uRelief: { value: 0.44 }, uPiece: { value: kind },
-      uTurn: { value: new Matrix4() }, uLines: { value: new Vector2(48, 48) }, uGold: { value: 0 }, uDim: { value: 0 },
+      uTurn: { value: new Matrix4() }, uLines: { value: new Vector2(48, 48) }, uGold: { value: 0 }, uDim: { value: 0 }, uOwn: { value: 1 },
       uFill: { value: 1 }, uTouched: { value: 0 },
     };
     const common = { glslVersion: GLSL3, vertexShader: VERTEX, uniforms: this.uniforms, side: DoubleSide } as const;
@@ -117,7 +123,8 @@ const radiusOf = (along: number) => INNER + along * (OUTER - INNER);
 export function createTrunkScene(canvas: HTMLCanvasElement, inks: Inks, still: boolean): TrunkScene {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   const small = matchMedia("(max-width: 1023px)").matches;
-  renderer.setPixelRatio(Math.min(small ? 1.75 : 2, devicePixelRatio));
+  const ratio = Math.min(small ? 1.75 : 2, devicePixelRatio);
+  renderer.setPixelRatio(ratio);
   renderer.setClearColor(inks.night);
 
   const scene = new Scene();
@@ -134,12 +141,21 @@ export function createTrunkScene(canvas: HTMLCanvasElement, inks: Inks, still: b
   depth.minFilter = depth.magFilter = NearestFilter;
   const shadowMap = new WebGLRenderTarget(shadowSize, shadowSize, { depthTexture: depth });
 
+  const bark = new WebGLRenderTarget(small ? 2048 : 4096, 512, { type: HalfFloatType, wrapS: RepeatWrapping, depthBuffer: false });
+  const map = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ glslVersion: GLSL3, vertexShader: BARK_VERTEX, fragmentShader: BARK_FRAGMENT, depthTest: false }));
+  map.frustumCulled = false;
+  renderer.setRenderTarget(bark);
+  renderer.render(map, light);
+  renderer.setRenderTarget(null);
+  map.geometry.dispose();
+  (map.material as ShaderMaterial).dispose();
+
   const rgb = (hex: string) => new Color(hex);                                   // linear, for the light
   const shown = (hex: string) => new Color(hex).convertLinearToSRGB();           // as it is on the page
   const shared = {
-    uLight: { value: toLight }, uShadow: { value: depth }, uKey: { value: KEY }, uTime: { value: 0 },
+    uBark: { value: bark.texture }, uLight: { value: toLight }, uShadow: { value: depth }, uKey: { value: KEY }, uTime: { value: 0 },
     uNight: { value: shown(inks.night) }, uBone: { value: rgb(inks.bone) }, uBlue: { value: rgb(inks.blue) }, uGoldInk: { value: rgb(inks.gold) },
-    uNeedle: { value: 0 }, uInvite: { value: 0 },
+    uNeedle: { value: 0 }, uInvite: { value: 0 }, uTree: { value: 0 }, uFoot: { value: 1 },
   };
   const detail = small ? 0.7 : 1;
   const trunk = new Piece(trunkGeometry(detail), 0, shared);
@@ -149,12 +165,12 @@ export function createTrunkScene(canvas: HTMLCanvasElement, inks: Inks, still: b
   scene.add(group);
   wedge.mesh.visible = false;
 
-  let step: Step = "empty", since = 0, fill = 1, invite = 0.55, needle: number | null = null;
+  let step: Step = "empty", since = 0, tree = 0, fresh = true, fill = 1, invite = 0.55, needle: number | null = null;
   let hand = { turn: 0, rise: 0 };
   let changed = true;
   const begin = poseOf("empty", 0, still);
   const springs = Object.fromEntries(Object.entries(begin).map(([k, v]) => [k, new Spring(v, k === "lift" || k === "pull" ? 6.5 : k === "gold" ? 30 : 3.4)])) as Record<keyof Pose, Spring>;
-  const grow = new Spring(0, 1.5), glow = new Spring(0, 12), ask = new Spring(0.55, 6), sent = new Spring(1, 8);
+  const grow = new Spring(0, 1.5), glow = new Spring(0, 12), ask = new Spring(0.55, 6), wooden = new Spring(0, 2.2), sent = new Spring(1, 8);
 
   let width = 1, height = 1, zoom = 1;
   const ray = new Raycaster(), at = new Vector2(), hit = new Vector3(), plane = new Plane(new Vector3(0, 1, 0), 0), scratch = new Vector3();
@@ -182,16 +198,21 @@ export function createTrunkScene(canvas: HTMLCanvasElement, inks: Inks, still: b
     },
     setStep(next) {
       if (next === step) return;
-      // A recording comes in from outside, not from wherever the last one was left.
-      if (step === "empty") {
-        const out = poseOf("empty", 0, still);
-        for (const k of ["pull", "lift", "tip", "twist", "gold", "dim"] as const) springs[k].jump(out[k]);
+      // A recording comes in from outside, not from wherever the last one was left; a whole trunk was never cut.
+      if (step === "empty" || next === "whole" && fresh) {
+        const out = poseOf(next === "whole" ? "whole" : "empty", 0, still);
+        for (const k of ["pull", "lift", "tip", "twist", "gold", "dim", "own"] as const) springs[k].jump(out[k]);
       }
       step = next;
       since = 0;
       hand = { turn: 0, rise: 0 };
       // The long way round is never the way back.
       springs.turn.jump(((springs.turn.value + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
+      changed = true;
+    },
+    setTree(on) {
+      tree = on ? 1 : 0;
+      if (fresh) wooden.jump(tree);
       changed = true;
     },
     setFill(share) { fill = share; changed = true; },
@@ -221,6 +242,11 @@ export function createTrunkScene(canvas: HTMLCanvasElement, inks: Inks, still: b
       const along = w ? (w.r - INNER) / (OUTER - INNER) : -1;
       return w && Math.abs(w.theta) > GAP && on(along) ? { on: "trunk", along } : null;
     },
+    locate(on, along, theta) {
+      const [x, z] = place(radiusOf(along), theta);
+      (on === "wedge" ? wedge : trunk).mesh.localToWorld(scratch.set(x, 0.15, z)).project(camera);
+      return { x: ((scratch.x + 1) / 2) * width, y: ((1 - scratch.y) / 2) * height };
+    },
     notch() {
       scratch.set(0, -NOTCH, small ? 2.9 : 3.3).applyMatrix4(group.matrixWorld);
       const facing = scratch.z > 1.2;
@@ -236,28 +262,34 @@ export function createTrunkScene(canvas: HTMLCanvasElement, inks: Inks, still: b
       camera.setViewOffset(width, height, (0.5 - centre.x) * width, (0.5 - centre.y) * height, width, height);
       changed = true;
     },
+    setSharpness(share) { renderer.setPixelRatio(ratio * share); changed = true; },
     frame(dt) {
       since += dt;
+      fresh = false;
       const time = still ? 60 : dt;      // with reduced motion every spring is there at once
       const pose = poseOf(step, since, still);
-      pose.turn += hand.turn + (still || hand.turn ? 0 : Math.sin(shared.uTime.value * 0.22) * 0.07);
+      pose.turn += hand.turn;
       pose.rise = Math.min(1.35, Math.max(0.3, pose.rise + hand.rise));
-      let moving = false;
+      let moving = changed;
       for (const k of Object.keys(springs) as (keyof Pose)[]) {
         if (k === "gold" && pose.gold < springs.gold.value) springs.gold.jump(pose.gold);
         moving = springs[k].step(pose[k], time) || moving;
       }
       moving = grow.step(1, time) || moving;
+      moving = wooden.step(tree, time) || moving;
+      moving = trunk.step(time) || moving;
+      moving = wedge.step(time) || moving;
+      // These only change colours, so the shadows can stay as they are.
+      const shapes = moving;
       moving = glow.step(needle === null ? 0 : 1, time) || moving;
       moving = ask.step(step === "empty" ? invite : 0, time) || moving;
       moving = sent.step(fill, time) || moving;
-      moving = trunk.step(time) || moving;
-      moving = wedge.step(time) || moving;
-      if (still && !moving && !changed) return;
+      if (still && !moving) return;
       changed = false;
 
       if (!still) shared.uTime.value += dt;
       shared.uInvite.value = ask.value;
+      shared.uTree.value = wooden.value;
       if (needle !== null) shared.uNeedle.value = radiusOf(needle);
       for (const p of [trunk, wedge]) {
         p.uniforms.uGrow.value = grow.value;
@@ -265,6 +297,7 @@ export function createTrunkScene(canvas: HTMLCanvasElement, inks: Inks, still: b
         p.uniforms.uGold.value = springs.gold.value;
       }
       wedge.uniforms.uDim.value = springs.dim.value;
+      wedge.uniforms.uOwn.value = springs.own.value;
       wedge.uniforms.uFill.value = sent.value;
 
       group.rotation.y = springs.turn.value;
@@ -274,10 +307,13 @@ export function createTrunkScene(canvas: HTMLCanvasElement, inks: Inks, still: b
       for (const p of [trunk, wedge]) p.uniforms.uTurn.value.extractRotation(p.mesh.matrixWorld);
 
       const rise = springs.rise.value, far = springs.distance.value / zoom;
-      camera.position.set(0, Math.sin(rise) * far - 1, Math.cos(rise) * far);
+      // At rest it is the viewer who sways, not the trunk: the light and its shadows hold still.
+      const sway = still || hand.turn ? 0 : -Math.sin(shared.uTime.value * 0.22) * 0.07;
+      camera.position.set(Math.sin(sway) * Math.cos(rise) * far, Math.sin(rise) * far - 1, Math.cos(sway) * Math.cos(rise) * far);
       camera.lookAt(0, -1, 0);
       camera.updateMatrixWorld();
-      drawShadow();
+      shared.uFoot.value = canvas.height * 0.16;
+      if (shapes) drawShadow();
       renderer.render(scene, camera);
     },
     dispose() {
@@ -285,6 +321,7 @@ export function createTrunkScene(canvas: HTMLCanvasElement, inks: Inks, still: b
       wedge.dispose();
       shadowMap.dispose();
       depth.dispose();
+      bark.dispose();
       renderer.dispose();
     },
   };

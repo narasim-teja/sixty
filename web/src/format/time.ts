@@ -9,9 +9,12 @@ export function clock(unix: number, seconds = true): string {
   });
 }
 
-/** "8:25 – 8:29 PM" */
-export function clockRange(from: number, to: number): string {
-  return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).formatRange(from * 1000, to * 1000);
+/** "Saturday, December 5", with the year once it is not this one. */
+export function longDay(unix: number): string {
+  const at = new Date(unix * 1000);
+  return at.toLocaleDateString(undefined, {
+    weekday: "long", month: "long", day: "numeric", ...(at.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }),
+  });
 }
 
 /** "Sat, Dec 5" */

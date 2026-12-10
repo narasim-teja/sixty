@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { odds, sentence, startPhrase } from "./screens/check/answers.ts";
+import { giveOrTake, notFound, odds, rejected } from "./screens/check/answers.ts";
 import { duration } from "./format/time.ts";
 import { loudness } from "./screens/check/media.ts";
 import { poseOf, Spring } from "./screens/check/trunk/motion.ts";
@@ -15,16 +15,15 @@ const answer = (a: Partial<Answer>): Answer => ({
   searched: null, trace: null, hum: null, ...a,
 });
 
-test("an answer is one plain sentence", () => {
-  expect(sentence(answer({}))).toMatch(/^This recording was made at 8:25:38\sPM EST on Sat, Dec 5, give or take a second\.$/);
-  expect(startPhrase(AT, 30)).toMatch(/^between 8:25:08\sPM and 8:26:08\sPM EST on Sat, Dec 5$/);
-  expect(sentence(answer({ verdict: "not_found", reason: "ambiguous", start_unix: null }))).toBe("Sixty can't tell when this was made: its hum fits more than one time equally well.");
-  expect(sentence(answer({ verdict: "not_found", reason: "new_reason", start_unix: null }))).toContain("can't tell");
+test("an answer says what it knows, and how well", () => {
+  expect([0, 1, 30].map(giveOrTake)).toEqual([undefined, "give or take a second", "give or take 30 seconds"]);
+  expect(notFound(answer({ verdict: "not_found", reason: "ambiguous" })).body).toStartWith("It fits more than one time equally well.");
+  expect(notFound(answer({ verdict: "not_found", reason: "new_reason" })).body).toContain("doesn't point to one time");
+  expect(rejected(answer({ verdict: "rejected", reason: "new_reason" })).title).toContain("couldn't check");
 });
 
 test("odds and durations read well", () => {
-  expect(odds(8.6e-6)).toBe("about 1 in 120,000");
-  expect(odds(0)).toBe("less than 1 in a trillion");
+  expect([8.6e-6, 2.5e-9, 4e-10, 0].map(odds)).toEqual(["1 in 120,000", "1 in 400 million", "1 in 2.5 billion", "less than 1 in a trillion"]);
   expect([duration(45), duration(110), duration(180), duration(5.2 * 86400)]).toEqual(["45 seconds", "1 min 50 s", "3 min", "5 days"]);
 });
 

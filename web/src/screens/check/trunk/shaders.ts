@@ -3,16 +3,9 @@
  * the readings along the radius (red and green: what is shown, and what it is changing to), and every
  * ring line is a fixed number of seconds. The bark, the cracks and the grain are only wood.
  */
-import { SHAPE_GLSL } from "./shape.ts";
+import { HEIGHT, SHAPE_GLSL } from "./shape.ts";
 
-const WOOD = /* glsl */ `
-  uniform sampler2D uData;
-  uniform float uMix;      // 0 shows the old readings, 1 the new; the change runs outward
-  uniform float uGrow;     // 0 is a flat cut, 1 its full relief; it rises outward
-  uniform float uRelief;   // scene units between a middling reading and the highest
-  uniform float uPiece;    // 0 the trunk, 1 the wedge
-  ${SHAPE_GLSL}
-
+const NOISE = /* glsl */ `
   float hash(vec3 p) {
     p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
     p *= 17.0;
@@ -25,20 +18,23 @@ const WOOD = /* glsl */ `
       mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
       mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
   }
+`;
 
-  // How far along the recording a radius is, 0 to 1.
-  float along(float r) { return (r - INNER) / (OUTER - INNER); }
-  float turned(float t) { return smoothstep(0.0, 1.0, uMix * 1.4 - 0.4 * t); }
+/** The bark's map: once around the trunk, and from a little above the cut to its foot. */
+const BARK = /* glsl */ `
+  const float TURN = 6.28318530718, BARK_TOP = 1.0, BARK_TALL = ${(-(HEIGHT + 1)).toFixed(1)};
+`;
 
-  // The reading at a radius, about -1 to 1; level in the pith and the bark.
-  float reading(float r) {
-    float t = along(r);
-    vec2 d = texture(uData, vec2(clamp(t, 0.0, 1.0), 0.5)).rg;
-    float grown = smoothstep(0.0, 1.0, uGrow * 1.6 - 0.6 * t);
-    return mix(d.r, d.g, turned(t)) * grown * smoothstep(0.0, 0.03, t) * smoothstep(1.0, 0.985, t);
-  }
-
-  // Furrows that run up the trunk, deep and broken. Out is positive.
+/** Draws that map, once: the furrows are many layers of noise, and every pixel of bark looks them up several times. */
+export const BARK_VERTEX = /* glsl */ `
+  out vec2 vAcross;
+  void main() { vAcross = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+`;
+export const BARK_FRAGMENT = /* glsl */ `
+  in vec2 vAcross;
+  out vec4 map;
+  ${BARK}
+  ${NOISE}
   float furrows(float theta, float y) {
     vec3 p = vec3(sin(theta) * 5.6, y * 0.42, cos(theta) * 5.6);
     p.xz += 0.55 * (vec2(noise(p * 1.7 + 4.0), noise(p * 1.7 + 11.0)) - 0.5);
@@ -47,6 +43,40 @@ const WOOD = /* glsl */ `
     float plates = smoothstep(0.03, 0.42, a) * 0.72 + smoothstep(0.0, 0.5, b) * 0.28;
     float flakes = noise(p * vec3(6.0, 9.0, 6.0)) - 0.5;
     return 0.4 * (plates - 0.75) + 0.1 * flakes + 0.035 * (noise(p * vec3(19.0, 26.0, 19.0)) - 0.5);
+  }
+  void main() { map = vec4(furrows(vAcross.x * TURN, BARK_TOP + vAcross.y * BARK_TALL), 0.0, 0.0, 1.0); }
+`;
+
+const WOOD = /* glsl */ `
+  uniform sampler2D uBark;
+  uniform sampler2D uData;
+  uniform float uMix;      // 0 shows the old readings, 1 the new; the change runs outward
+  uniform float uGrow;     // 0 is a flat cut, 1 its full relief; it rises outward
+  uniform float uRelief;   // scene units between a middling reading and the highest
+  uniform float uPiece;    // 0 the trunk, 1 the wedge
+  uniform float uTree;     // 1 is an ordinary tree with its yearly rings, 0 the grid; the change runs outward
+  ${SHAPE_GLSL}
+  ${BARK}
+  ${NOISE}
+
+  // How far along the recording a radius is, 0 to 1.
+  float along(float r) { return (r - INNER) / (OUTER - INNER); }
+  float turned(float t) { return smoothstep(0.0, 1.0, uMix * 1.4 - 0.4 * t); }
+
+  // How much of a tree is left at a share of the radius.
+  float treeAt(float t) { return smoothstep(0.0, 1.0, uTree * 1.5 - 0.5 * (1.0 - t)); }
+
+  // The reading at a radius, about -1 to 1; level in the pith and the bark.
+  float reading(float r) {
+    float t = along(r);
+    vec2 d = texture(uData, vec2(clamp(t, 0.0, 1.0), 0.5)).rg;
+    float grown = smoothstep(0.0, 1.0, uGrow * 1.6 - 0.6 * t);
+    return mix(d.r, d.g, turned(t)) * grown * smoothstep(0.0, 0.03, t) * smoothstep(1.0, 0.985, t) * mix(1.0, 0.1, treeAt(t));
+  }
+
+  // Furrows that run up the trunk, deep and broken. Out is positive.
+  float furrows(float theta, float y) {
+    return texture(uBark, vec2(theta / TURN, (y - BARK_TOP) / BARK_TALL)).r;
   }
 
   float inBark(float r) { return smoothstep(0.915, 0.935, r); }
@@ -127,12 +157,14 @@ export const FRAGMENT = /* glsl */ `
   uniform vec3 uNight, uBone, uBlue, uGoldInk;
   uniform vec2 uLines;       // ring lines across the radius: for the old readings, and for the new
   uniform float uGold;       // 0 to 1: how far out the gold has spread
+  uniform float uOwn;        // 0 the wedge is a slice of the trunk, 1 it is a recording
   uniform float uDim;        // 0 lit, 1 a wedge that does not fit
   uniform float uFill;       // 0 to 1: how far out the wedge is lit, while it uploads
   uniform float uNeedle;     // the radius being read
   uniform float uTouched;    // 0 to 1: how strongly the needle shows
   uniform float uInvite;     // 0 to 1: the notch asks for a recording
   uniform float uTime;
+  uniform float uFoot;       // device pixels over which the picture fades out at its bottom edge
   ${WOOD}
 
   float ringLines(float r, float count) {
@@ -149,6 +181,8 @@ export const FRAGMENT = /* glsl */ `
     for (int i = 0; i < 5; i++) {
       float k = float(i);
       float at = 0.95 + k * 1.13 + 0.25 * sin(k * 7.3);
+      // Most of the cut is nowhere near a crack: don't work out where one wanders.
+      if (abs(theta - at) * r > 0.09) continue;
       float reach = 0.42 + 0.4 * fract(sin(k * 91.7) * 43.7);
       float d = abs(theta - at - 0.09 * (noise(vec3(r * 11.0, k * 9.0, 0.5)) - 0.5) - 0.02 * (noise(vec3(r * 60.0, k * 5.0, 8.0)) - 0.5)) * r;
       float wide = 0.0042 * smoothstep(reach, reach * 0.35, r) * smoothstep(0.02, 0.1, r);
@@ -159,7 +193,8 @@ export const FRAGMENT = /* glsl */ `
 
   // The finest relief, only for the light to catch: saw marks and grain.
   float grain(vec3 p, float r) {
-    return 0.004 * noise(vec3(p.x * 1.1 + p.z * 9.0, 0.0, p.z * 0.4)) + 0.003 * noise(vec3(p.xz * 26.0, 2.0)) * (1.0 - inBark(r));
+    return 0.004 * noise(vec3(p.x * 1.1 + p.z * 9.0, 0.0, p.z * 0.4)) + 0.003 * noise(vec3(p.xz * 26.0, 2.0)) * (1.0 - inBark(r))
+      + 0.03 * treeAt(along(r)) * fract(years(along(r))) * (1.0 - inBark(r));
   }
 
   vec3 normalAt(float r, float theta, float y) {
@@ -185,19 +220,19 @@ export const FRAGMENT = /* glsl */ `
     return normalize(n + vec3(d.x, 0.0, d.y) * e * 0.35);
   }
 
-  // Share of the key light that arrives: sixteen looks at its depth map, spread and turned per pixel.
+  // Share of the key light that arrives: twelve looks at its depth map, spread and turned per pixel.
   float lit(vec3 n) {
     float slope = 1.0 - max(dot(n, uKey), 0.0);
     float bias = 0.0016 + 0.005 * slope;
     float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     float sum = 0.0;
-    for (int i = 0; i < 16; i++) {
-      float k = (float(i) + 0.5) / 16.0;
+    for (int i = 0; i < 12; i++) {
+      float k = (float(i) + 0.5) / 12.0;
       float a = turn + float(i) * 2.39996;
       vec2 at = vInLight.xy + vec2(cos(a), sin(a)) * sqrt(k) * 0.0065;
       sum += step(vInLight.z - bias, texture(uShadow, at).r);
     }
-    return sum / 16.0;
+    return sum / 12.0;
   }
 
   // What polished metal sees: a dark room with a broad soft box, a strip light and a warm floor.
@@ -221,15 +256,22 @@ export const FRAGMENT = /* glsl */ `
     float inData = step(0.0, t) * step(t, 1.0);
     float m = turned(t);
     float lines = mix(ringLines(r, uLines.x), ringLines(r, uLines.y), m) * inData;
+    float tree = treeAt(clamp(t, 0.0, 1.0)) * wood;
+    lines *= 1.0 - tree;
 
     // Albedo: pale wood, darker in the low rings; the grid's valleys take the grid's blue.
-    float low = smoothstep(0.35, -0.9, level);
+    float low = smoothstep(0.35, -0.9, level) * (1.0 - tree);
+    float ofGrid = uPiece > 0.5 ? 1.0 - uOwn : 1.0;
     vec3 base = uBone * mix(1.0, 0.5, low);
     base = mix(base, uBone * 0.34, smoothstep(0.05, 0.0, r) * 0.7);
     base *= 0.9 + 0.2 * noise(vec3(sin(theta) * 60.0, r * 9.0, cos(theta) * 60.0));
-    if (uPiece < 0.5 && !onFloor) base = mix(base, uBlue * 0.8, 0.82 * low * inData);
+    if (!onFloor) base = mix(base, uBlue * 0.8, 0.82 * low * inData * ofGrid);
+    // A tree's year is pale in spring and darkens until it stops; its heart is darker than its edge.
+    float year = years(t);
+    float late = smoothstep(0.25, 1.0, fract(year)) * smoothstep(0.7, 0.25, fwidth(year));
+    base *= 1.0 - tree * inData * 0.82 * late;
+    base *= mix(1.0, 0.66, tree * smoothstep(0.6, 0.42, t));
     if (onFloor) base = uBone * 0.5;
-    // Furrows are many layers of noise: worked out only where there is bark.
     float furrow = bark > 0.0 ? furrows(theta, y) : 0.0;
     base = mix(base, uBone * mix(0.1, 0.36, smoothstep(-0.32, 0.12, furrow)), bark);
     if (onCut || onFace) base *= 1.0 - 0.8 * lines * wood;
@@ -244,7 +286,7 @@ export const FRAGMENT = /* glsl */ `
     float fill = (0.035 + 0.06 * (0.5 + 0.5 * n.y)) * cavity;
     vec3 light = vec3(1.0, 0.975, 0.94) * 1.75 * mix(key, key * key, 0.6) * shade + fill;
     // The wedge hovers in the trunk's own shadow, so it gets a light of its own, from where the viewer is.
-    light += vec3(0.9, 0.95, 1.0) * uPiece * 0.75 * pow(max(dot(n, normalize(vec3(-0.75, 0.5, 0.35))), 0.0), 2.0);
+    light += vec3(0.9, 0.95, 1.0) * uPiece * uOwn * 0.75 * pow(max(dot(n, normalize(vec3(-0.75, 0.5, 0.35))), 0.0), 2.0);
     float edge = pow(1.0 - max(dot(n, eye), 0.0), 3.0);
     vec3 half_ = normalize(uKey + eye);
     float shine = pow(max(dot(n, half_), 0.0), 38.0) * shade * wood * 0.16;
@@ -267,7 +309,7 @@ export const FRAGMENT = /* glsl */ `
       float below = cutHeight(r, theta) - y;
       float w = max(fwidth(below), 0.012);
       float line = (1.0 - smoothstep(w, w * 2.2, below)) * inData;
-      c = mix(c, uPiece > 0.5 ? mix(vec3(1.0), uGoldInk * 1.6, uGold) : uBlue * 1.9, line * 0.95);
+      c = mix(c, mix(uBlue * 1.9, mix(vec3(1.0), uGoldInk * 1.6, uGold), uPiece * uOwn), line * 0.95 * (1.0 - tree));
     }
 
     // The floor of the notch, waiting: a dashed outline of what is missing.
@@ -294,6 +336,8 @@ export const FRAGMENT = /* glsl */ `
     // The trunk goes down into the dark.
     float depth = smoothstep(-HEIGHT * 0.94, -NOTCH * 0.55, y);
     if (uPiece < 0.5) c *= depth * depth;
+
+    c *= smoothstep(0.0, uFoot, gl_FragCoord.y);
 
     c = c / (1.0 + 0.22 * c);
     c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));

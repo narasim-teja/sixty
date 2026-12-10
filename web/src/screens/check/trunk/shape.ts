@@ -19,6 +19,18 @@ export const OUTER = 0.9;
 const LOBES = [[2, 0.045, 0.6], [3, 0.032, 2.1], [5, 0.014, 4.0], [8, 0.006, 1.2]] as const;
 const PITH = [0.3, -0.55] as const;
 
+/**
+ * Yearly rings for the trunk when it is only a tree: how many years have passed at a share of the radius.
+ * Steep where the rings are narrow, shallow where they are wide. [years, waves, phase]
+ */
+const YEARS = 21;
+const SEASONS = [[1, 10, 0.5], [0.36, 27, 1]] as const;
+
+/** How wide the ring is at a share of the radius, against the average ring. */
+export function ringWidth(along: number): number {
+  return YEARS / (YEARS + SEASONS.reduce((sum, [a, n, p]) => sum + a * n * Math.cos(n * along + p), 0));
+}
+
 const f = (n: number) => n.toFixed(5);
 
 export const SHAPE_GLSL = /* glsl */ `
@@ -27,13 +39,17 @@ export const SHAPE_GLSL = /* glsl */ `
   float roundness(float theta) {
     return 1.0 + ${LOBES.map(([n, a, p]) => `${f(a)} * cos(${f(n)} * theta + ${f(p)})`).join(" + ")};
   }
+  float years(float t) {
+    return ${f(YEARS)} * t + ${SEASONS.map(([a, n, p]) => `${f(a)} * sin(${f(n)} * t + ${f(p)})`).join(" + ")};
+  }
   vec2 place(float r, float theta) {
     float out_ = r * RADIUS * mix(1.0, roundness(theta), 0.35 + 0.65 * r);
     return vec2(sin(theta), cos(theta)) * out_ + vec2(${f(PITH[0])}, ${f(PITH[1])}) * (1.0 - r);
   }
 `;
 
-function place(r: number, theta: number): [number, number] {
+/** Where a point of the cut is, seen from above. */
+export function place(r: number, theta: number): [number, number] {
   const round = 1 + LOBES.reduce((sum, [n, a, p]) => sum + a * Math.cos(n * theta + p), 0);
   const out = r * RADIUS * (1 + (round - 1) * (0.35 + 0.65 * r));
   return [Math.sin(theta) * out + PITH[0] * (1 - r), Math.cos(theta) * out + PITH[1] * (1 - r)];

@@ -7,7 +7,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { uploadClip, type Clip, type Log, type Window } from "../../api.ts";
 import { describe, type Problem } from "../../app/problems.ts";
-import { clock, day, duration, zoneName } from "../../format/time.ts";
+import { day, duration } from "../../format/time.ts";
 import { Button, FileButton, LinkButton } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Note } from "../../ui/Note.tsx";
@@ -118,10 +118,10 @@ export function Check({ log, example }: { log: Log | null; example: Example | nu
       ) : clip ? (
         <div class="space-y-5">
           {error !== null && <ProblemNote problem={describe(error)} />}
-          <Outcome clip={clip} arriving>
+          <Outcome clip={clip} arriving page={`/c/${clip.id}`}>
             <div class="flex flex-wrap items-center gap-2">
               <Button onClick={again}>Check another</Button>
-              {clip.answer && clip.answer.verdict !== "rejected" && <LinkButton href={`/c/${clip.id}`} variant="quiet">{match ? "See the match" : "See what was searched"}</LinkButton>}
+              {clip.answer && clip.answer.verdict !== "rejected" && <LinkButton href={`/c/${clip.id}`} variant="quiet">{match ? "See the evidence" : "Where we looked"}</LinkButton>}
             </div>
           </Outcome>
         </div>
@@ -136,7 +136,7 @@ export function Check({ log, example }: { log: Log | null; example: Example | nu
             <FileButton id="recording" onPick={pick} accept={ACCEPT} variant="primary" size="lg">Check a recording</FileButton>
             {example && <Button variant="quiet" size="lg" onClick={() => setShowing("searching")}>Watch an example</Button>}
           </div>
-          <p class="text-sm text-muted">Free, no account. Audio or video from the eastern US or Canada, three minutes or more, made near something plugged in.</p>
+          <p class="text-sm text-muted">Free, no account. It needs three minutes or more of audio or video, recorded near something plugged in, in the eastern US or Canada.</p>
           <Behind log={log} />
         </div>
       )}
@@ -146,27 +146,24 @@ export function Check({ log, example }: { log: Log | null; example: Example | nu
 
 /** The site's own example: a real recording, and how much better it fits its place than any other. */
 function ExampleWords({ example, found, children }: { example: Example; found: boolean; children: ComponentChildren }) {
-  const { startUnix, fitMhz, runnerUpMhz } = example;
   if (!found) {
     return (
       <div class="space-y-2">
-        <h2 class="type-heading">Trying it against the log</h2>
-        <p class="text-ink-2">This wedge is a real phone recording. Each ring is its hum, five seconds at a time.</p>
+        <h2 class="type-heading">Looking for where it fits</h2>
+        <p class="text-ink-2">The slice is a real phone recording of ours.</p>
       </div>
     );
   }
   return (
-    <div class="animate-enter space-y-5 motion-safe:[animation-delay:1500ms]">
-      <Found time={clock(startUnix)} rest={`${zoneName(startUnix)} on ${day(startUnix)}, our example recording`}>
-        <p class="text-ink-2">Here its hum is {fitMhz.toFixed(1)} thousandths of a hertz from the grid's. At the next best place it is {runnerUpMhz.toFixed(1)}.</p>
-      </Found>
+    <div class="animate-enter space-y-6 motion-safe:[animation-delay:1500ms]">
+      <Found at={example.startUnix}>It fits here {Math.floor(example.runnerUpMhz / example.fitMhz)} times as closely as at the next best time.</Found>
       <div class="flex flex-wrap items-center gap-2">{children}</div>
     </div>
   );
 }
 
 const Behind = ({ log }: { log: Log | null }) => log?.stale
-  ? <Note tone="warn" title="The grid log is running behind">Recordings from the last few minutes can't be dated until it catches up. Older ones are fine.</Note>
+  ? <Note tone="warn" title="The log is running behind">Anything recorded in the last few minutes has to wait until it catches up. Older recordings are fine.</Note>
   : null;
 
 /** A recording is picked: what it is, what stops it if anything does, and the button that sends it. */
@@ -189,19 +186,19 @@ function Ready({ picked, log, problem, onSend, onPick }: {
         </p>
       </div>
       <Behind log={log} />
-      {short && <Note tone="info" title="Short recordings are harder to place">Three minutes or more is found far more often. You can still try this one.</Note>}
+      {short && <Note tone="info" title="This one is short">You can try it, but three minutes or more is found far more often.</Note>}
       {savedBeforeLog(file, log) && (
         <Note tone="warn" title="This file may be too old">
-          <p>It was last saved on {day(file.lastModified / 1000)}, and the grid log starts on {day(log!.start_unix!)}. Nothing made before then can be dated.</p>
+          <p>It was last saved on {day(file.lastModified / 1000)}. Sixty started logging on {day(log!.start_unix!)} and can't date anything older.</p>
         </Note>
       )}
-      {fixes.map((f) => <Note key={f} tone="warn" title="One thing to fix first" role="status"><p>{f}</p></Note>)}
+      {fixes.map((f) => <Note key={f} tone="warn" title="We can't check this file" role="status"><p>{f}</p></Note>)}
       {problem && <ProblemNote problem={problem} />}
       <div class="flex flex-wrap items-center gap-2">
         <Button variant="primary" size="lg" disabled={seconds === undefined || fixes.length > 0} onClick={onSend}>Find out when</Button>
         <FileButton onPick={onPick} accept={ACCEPT} variant="quiet">Choose another</FileButton>
       </div>
-      <p class="text-sm text-muted">Your recording is deleted after the check. The result's link can be opened by anyone you send it to.</p>
+      <p class="text-sm text-muted">We delete your recording after the check. The result gets its own page, which anyone with the link can open.</p>
     </div>
   );
 }
@@ -210,7 +207,7 @@ function Sending({ file, progress, onCancel }: { file: File; progress: number; o
   return (
     <div class="space-y-4">
       <div role="status">
-        <h2 class="type-subheading">{progress < 1 ? "Sending your recording" : "Sent, starting the check…"}</h2>
+        <h2 class="type-subheading">{progress < 1 ? "Sending your recording" : "Sent"}</h2>
         <p class="truncate text-sm text-ink-2">{file.name}</p>
       </div>
       <p aria-hidden="true" class="type-figure">{Math.round(progress * 100)}%</p>
@@ -223,8 +220,8 @@ function fixesFor({ file, seconds }: Picked, log: Log | null): string[] {
   if (!log) return [];
   const { min_seconds, max_seconds, max_bytes } = log.clip;
   const fixes: string[] = [];
-  if (file.size > max_bytes) fixes.push(`This file is ${megabytes(file.size).toFixed(0)} MB; the limit is ${megabytes(max_bytes)} MB. For a video, export only its audio.`);
-  if (typeof seconds === "number" && seconds < min_seconds) fixes.push(`This recording is ${duration(seconds)} long. Sixty needs at least ${duration(min_seconds)}, and three minutes or more works best.`);
-  if (typeof seconds === "number" && seconds > max_seconds + 1) fixes.push(`This recording is ${duration(seconds)} long; the limit is ${duration(max_seconds)}. Trim it to the part you want checked.`);
+  if (file.size > max_bytes) fixes.push(`This file is ${megabytes(file.size).toFixed(0)} MB and the limit is ${megabytes(max_bytes)} MB. If it's a video, export just the audio.`);
+  if (typeof seconds === "number" && seconds < min_seconds) fixes.push(`It's ${duration(seconds)} long. Sixty needs at least ${duration(min_seconds)}, and three minutes works better.`);
+  if (typeof seconds === "number" && seconds > max_seconds + 1) fixes.push(`It's ${duration(seconds)} long and the limit is ${duration(max_seconds)}. Trim it to the part you want checked.`);
   return fixes;
 }

@@ -1,15 +1,12 @@
 /** How it works, what the answer means, its limits, and what happens to a recording. */
 import type { ComponentChildren } from "preact";
-import { getLog } from "../../api.ts";
-import { useResource } from "../../app/useResource.ts";
+import type { Log } from "../../api.ts";
 import { clock, day, duration, zoneName } from "../../format/time.ts";
 import { Icon } from "../../ui/Icon.tsx";
 
 const SECTIONS = [["how", "How it works"], ["sure", "How sure is it?"], ["limits", "Limits"], ["privacy", "Your recording"]] as const;
 
-export function DocsScreen() {
-  const [resource] = useResource(getLog);
-  const log = resource.status === "ready" ? resource.value : null;
+export function DocsScreen({ log }: { log: Log | null }) {
   const since = log?.start_unix ? `${day(log.start_unix)}, ${clock(log.start_unix, false)} ${zoneName(log.start_unix)}` : null;
   return (
     <article class="mx-auto max-w-column px-4 pt-12 pb-24 sm:px-6 sm:pt-16">
@@ -53,7 +50,7 @@ export function DocsScreen() {
           <Item lead="It needs hum.">Outdoors, or far from anything plugged in, there often is none. iPhone videos from the Camera app filter it out; Voice Memos keeps it.</Item>
           <Item lead="One grid.">{`The eastern US and Canada, except Québec and most of Texas.${since ? ` The log starts ${since}; nothing made before then can be dated.` : ""}`}</Item>
           <Item lead="Three minutes or more.">{`It takes ${log ? `${duration(log.clip.min_seconds)} to ${duration(log.clip.max_seconds)}` : "about 2 to 10 minutes"}, but short recordings often can't be told apart from a coincidence.`}</Item>
-          <Item lead="Four days back.">Sixty searches the four days before you upload. For an older file, it searches the four days before the file was last saved, so send the original and not a copy.</Item>
+          <Item lead="Four days back.">Sixty searches the four days before you upload. If the file was last saved before that, it searches the four days before it was saved. Copying a file can change that date, so send the original.</Item>
           <Item lead="It doesn't detect edits or AI.">It tells you when the hum was recorded, and nothing about what was said. Someone with their own log of the grid could fake the hum.</Item>
         </ul>
       </Section>

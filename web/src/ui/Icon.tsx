@@ -6,12 +6,6 @@ import type { JSX } from "preact";
 
 const PATHS = {
   check: <path d="M4.5 10.5l3.5 3.5 7.5-8" />,
-  question: (
-    <>
-      <path d="M7.6 7.6a2.5 2.5 0 114 2.1c-.9.6-1.6 1.1-1.6 2.3" />
-      <circle cx="10" cy="15" r="0.4" fill="currentColor" />
-    </>
-  ),
   info: (
     <>
       <circle cx="10" cy="10" r="7.5" />
@@ -24,12 +18,6 @@ const PATHS = {
       <path d="M10 3.2l7.3 12.6H2.7z" />
       <path d="M10 8.2v3.6" />
       <circle cx="10" cy="14" r="0.4" fill="currentColor" />
-    </>
-  ),
-  copy: (
-    <>
-      <rect x="7" y="7" width="9.5" height="9.5" rx="1.8" />
-      <path d="M13 4.6v-.4A1.7 1.7 0 0011.3 2.5H4.2a1.7 1.7 0 00-1.7 1.7v7.1A1.7 1.7 0 004.2 13h.4" />
     </>
   ),
   upload: (

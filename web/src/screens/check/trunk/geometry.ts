@@ -40,29 +40,29 @@ class Grids {
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-/** More vertices towards the bark, which is the roughest. */
-const RINGS = 300;
+/** Normals are worked out per pixel, so the mesh only has to carry the outline of the relief. */
+const RINGS = 210;
 
 /** v: 0 at the cut's surface, 1 at the bottom of the piece. */
 export function trunkGeometry(detail: number): BufferGeometry {
-  const around = Math.round(360 * detail), rings = Math.round(RINGS * detail);
+  const around = Math.round(280 * detail), rings = Math.round(RINGS * detail);
   const from = GAP, to = 2 * Math.PI - GAP;
   return new Grids()
     .add(PART.cut, around, rings, (u, v) => [v, lerp(from, to, u), 0])
     .add(PART.face, rings, 10, (u, v) => [u, from, v])
     .add(PART.face, rings, 10, (u, v) => [u, to, v])
-    .add(PART.bark, around, Math.round(90 * detail), (u, v) => [1, lerp(from, to, u), v])
-    .add(PART.floor, Math.round(60 * detail), Math.round(60 * detail), (u, v) => [v, lerp(-GAP, GAP, u), 0])
-    .add(PART.bark, Math.round(60 * detail), Math.round(70 * detail), (u, v) => [1, lerp(-GAP, GAP, u), v])
+    .add(PART.bark, around, Math.round(64 * detail), (u, v) => [1, lerp(from, to, u), v])
+    .add(PART.floor, Math.round(44 * detail), Math.round(24 * detail), (u, v) => [v, lerp(-GAP, GAP, u), 0])
+    .add(PART.bark, Math.round(44 * detail), Math.round(48 * detail), (u, v) => [1, lerp(-GAP, GAP, u), v])
     .build();
 }
 
 export function wedgeGeometry(detail: number): BufferGeometry {
   const half = GAP - KERF, rings = Math.round(RINGS * 1.3 * detail);
   return new Grids()
-    .add(PART.cut, Math.round(70 * detail), rings, (u, v) => [v, lerp(-half, half, u), 0])
+    .add(PART.cut, Math.round(44 * detail), rings, (u, v) => [v, lerp(-half, half, u), 0])
     .add(PART.face, rings, 8, (u, v) => [u, -half, v])
     .add(PART.face, rings, 8, (u, v) => [u, half, v])
-    .add(PART.bark, Math.round(70 * detail), Math.round(40 * detail), (u, v) => [1, lerp(-half, half, u), v])
+    .add(PART.bark, Math.round(44 * detail), Math.round(28 * detail), (u, v) => [1, lerp(-half, half, u), v])
     .build();
 }

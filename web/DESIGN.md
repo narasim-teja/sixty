@@ -106,16 +106,6 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.md}"
     padding: "10px 12px"
-  tag-found:
-    backgroundColor: "{colors.gold}"
-    textColor: "{colors.on-gold}"
-    rounded: "{rounded.sm}"
-    padding: "4px 10px"
-  tag-cant-tell:
-    backgroundColor: "{colors.surface-2}"
-    textColor: "{colors.ink-2}"
-    rounded: "{rounded.sm}"
-    padding: "4px 10px"
 ---
 
 # Design System: Sixty
@@ -124,7 +114,7 @@ components:
 
 A trunk stands in a dark room, lit hard from one side. Wood is dated by matching its rings to a record, and Sixty dates audio the same way, so the trunk is the explanation and not a decoration. Its rings are the grid's real readings. The notch in it is where a recording goes, and a recording that is found drops in, ring to ring, and turns to gold.
 
-The page around it stays out of the way: near-black, bone-coloured text, one gold action, plenty of nothing. There is one object per page and the visitor can handle it: turn it, run across its rings, hear them.
+The page around it stays out of the way: near-black, bone-coloured text, one gold action, plenty of nothing. There is one object, the trunk. The visitor can handle it: turn it, run across its rings, hear them. Further down the page the same trunk explains itself.
 
 ## Colors
 
@@ -134,7 +124,7 @@ The page around it stays out of the way: near-black, bone-coloured text, one gol
 - **Gold** is the answer and the main action. It is a surface, never text.
 - **Red and amber** (bad, warn) are for failure and warnings. "Can't tell" is an answer, so it stays gray.
 
-**The Gold Rule.** Gold appears on a found recording, its tag, and one button per screen. If everything is gold, nothing was found.
+**The Gold Rule.** Gold appears on a found recording and one button per screen. If everything is gold, nothing was found.
 
 **The Grid Is Blue Rule.** Blue marks the grid's data; the recording is bone until it is found.
 
@@ -155,7 +145,7 @@ Square cuts. Radius is 2px on controls and 4px on fields, notes and charts. Circ
 ## Components
 
 ### Stage
-`Stage` is the trunk with words over it: the title at its top left, what to do or what was found at its bottom left, and the readout at its top right. On a phone they stack. The home page and every result page stand on it. Files can be dropped anywhere on it.
+`Stage` is the trunk with words over it: the title at its top left, what to do or what was found at its bottom left, and what a touched ring reads at its top right. On a phone they stack. The home page and every result page stand on it. Files can be dropped anywhere on it.
 
 ### Trunk (signature)
 three.js, loaded on demand, in `src/screens/check/trunk/`.
@@ -165,6 +155,12 @@ three.js, loaded on demand, in `src/screens/check/trunk/`.
 - **By hand:** hover or touch reads a ring, drag turns the trunk, arrow keys move along the rings, and "Hear the rings" sounds whatever is under the needle.
 - **Never shown:** the live log. The trunk carries the public four-minute example, or the seconds of the visitor's own recording.
 
+### Story
+How it works, on the home page: one trunk that stays put while four short chapters scroll past. It is a tree with yearly rings, then the grid, then gives up a slice, then takes it back in gold. Labels run up or down from a ring on a thin line, and point at real places: the example's fastest and slowest second, not any ring.
+
+### Results
+The time is the result: large, with the zone beside it, the day under it, and the odds in one line. No tag, no link field: a result's page is its own link.
+
 ### Buttons
 `Button`, `LinkButton`, `FileButton`. Primary is gold, secondary is outlined, quiet is a label. At least 44px tall on phones.
 
@@ -173,11 +169,13 @@ The grid as a thick blue line with the recording as a thin bone line over it. It
 
 ## Do's and Don'ts
 
-- **Do** keep one 3D object per page and let it be handled.
+- **Do** keep to one 3D object, the trunk, with one of it on screen at a time.
+- **Do** keep a frame under 8 ms on a laptop: bake what never changes, and redraw shadows only when something moved.
 - **Do** name the type role (`type-display`, `type-title`, `type-heading`, `type-subheading`, `type-figure`), never a raw size, for a heading.
 - **Do** give every motion a still version: with reduced motion the trunk goes straight to where each step ends.
 - **Do** keep the drawn version (`Drawing`) working; it stands in where there is no WebGL.
 - **Do** say when something is the example.
 - **Don't** add colours outside `theme.css`.
-- **Don't** put relief on the trunk that isn't a reading, or animate a result the API hasn't given.
+- **Don't** put relief on the trunk that isn't a reading (the plain tree in the story is the one exception, and says it is a tree), or animate a result the API hasn't given.
+- **Don't** explain in the interface what the picture already shows.
 - **Don't** use gold for text, decoration or a second button.

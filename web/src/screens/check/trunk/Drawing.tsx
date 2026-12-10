@@ -16,13 +16,13 @@ export function Drawing({ grid, piece, step, trunk = true, class: cls }: {
   trunk?: boolean;
   class: string;
 }) {
-  const out = step === "seated" ? 0 : 26;
+  const out = step === "seated" || step === "whole" ? 0 : 26;
   return (
     <svg viewBox="-104 -104 208 224" aria-hidden="true" class={cls}>
       {trunk && <Rings track={grid} span={spanOf(grid.values)} from={GAP} to={2 * Math.PI - GAP} ink="stroke-grid" />}
       {piece && (
         <g transform={`translate(0 ${out})`}>
-          <Rings track={piece} span={spanOf((piece.kind === "hum" ? grid : piece).values)} from={-GAP} to={GAP} ink={step === "seated" ? "stroke-gold" : "stroke-ink"} />
+          <Rings track={piece} span={spanOf((piece.kind === "hum" ? grid : piece).values)} from={-GAP} to={GAP} ink={step === "seated" ? "stroke-gold" : step === "whole" ? "stroke-grid" : "stroke-ink"} />
         </g>
       )}
     </svg>

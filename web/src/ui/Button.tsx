@@ -8,7 +8,7 @@ type Variant = "primary" | "secondary" | "quiet";
 type Size = "lg" | "md" | "sm";
 
 const shell =
-  "inline-flex items-center justify-center gap-2 rounded-sm border font-semibold no-underline select-none " +
+  "inline-flex items-center justify-center gap-2 rounded-sm border font-semibold whitespace-nowrap no-underline select-none " +
   "transition-[background-color,border-color,color,translate] duration-150 ease-out [-webkit-tap-highlight-color:transparent] " +
   "active:translate-y-px " +
   "disabled:cursor-not-allowed disabled:translate-y-0 disabled:border-line disabled:bg-surface disabled:text-muted";
