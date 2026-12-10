@@ -208,6 +208,11 @@ def test_waiting_clips_count_toward_the_space_for_files(api, world, monkeypatch)
     assert send(client, clip).status_code == 202            # its file is gone
 
 
+def test_the_api_publishes_no_reference(api):
+    client, _ = api()
+    assert [client.get(p).status_code for p in ("/docs", "/redoc", "/openapi.json")] == [404] * 3
+
+
 def test_no_log_means_no_uploads(api):
     client, _ = api(minutes=0)
     assert client.post("/clips", content=b"x").status_code == 503

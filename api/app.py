@@ -55,7 +55,7 @@ def build(log, data_dir, web_origin=None, ip_header=None, now=time.time):
         yield
         await asyncio.to_thread(clips.stop)
 
-    app = FastAPI(title="Sixty", lifespan=lifespan)
+    app = FastAPI(title="Sixty", lifespan=lifespan, openapi_url=None)      # no public reference pages
     if web_origin:
         app.add_middleware(CORSMiddleware, allow_origins=[web_origin], allow_methods=["GET", "POST"],
                            allow_headers=["content-type"], expose_headers=["retry-after"])
