@@ -1,4 +1,5 @@
-"""Trace-level splice / discontinuity analysis. Numbers only: verdicts are decided in TS.
+"""Trace-level splice / discontinuity analysis. Numbers only: what counts as an edit is
+decided by the caller (research/splice.py).
 
 Given where a clip was placed in the keeper's log, report how the clip's residuals change along its
 length, so an edit inside an otherwise matched clip can be seen and located:
@@ -11,13 +12,13 @@ length, so an edit inside an otherwise matched clip can be seen and located:
     prefer the found start; a clip assembled from two times produces two clusters.
 
 This is the roadmap's "trace-level splice" item: it needs only the clip's estimator readings and the
-keeper series, not the Pi's raw audio. Thresholds are SplicePolicy (config.py) and provisional.
-The analysis is deliberately not part of the `enf` command line yet: that waits until the thresholds
-are calibrated on real joins.
+keeper series, not the Pi's raw audio. Its parameters are SplicePolicy (config.py) and provisional.
+The analysis is deliberately not part of the `enf` command line yet: that waits until it is calibrated
+on real joins.
 """
 import numpy as np
 
-from .config import DEFAULT_SPLICE, SplicePolicy
+from .config import DEFAULT_SPLICE
 from .search import clip_vector
 
 
@@ -145,23 +146,15 @@ def analyse(clip_readings, series, start_unix, policy=DEFAULT_SPLICE):
                          start_unix + c0 + n + policy.max_offset_s)
     profile = offset_profile(clip, ref_ext, -policy.max_offset_s, policy)
     confident = [p for p in profile if p["confident"]]
-    span = offset_span(profile, policy)
-    reasons = []
-    if jump > policy.level_jump_mhz:
-        reasons.append(f"level jump {jump:.2f} mHz at clip second {jump_at}")
-    if span >= policy.offset_span_s:
-        reasons.append(f"sustained preferred offsets span {span} s")
     return {
         "start_unix": int(start_unix),
         "clip_seconds": int(n),
         "level_jump_mhz": round(jump, 3),
         "level_jump_at_rel_s": jump_at,
-        "offset_span_s": int(span),
+        "offset_span_s": offset_span(profile, policy),
         "n_windows": len(profile),
         "n_confident": len(confident),
         "offsets": profile,
-        "suspected": bool(reasons),
-        "reasons": reasons,
     }
 
 

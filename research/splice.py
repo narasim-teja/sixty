@@ -10,7 +10,6 @@ statistics do on pristine real recordings.
 """
 import json
 import time
-from pathlib import Path
 
 import numpy as np
 
@@ -24,6 +23,20 @@ from . import paths
 from .calibrate import build_references, would_verify
 
 CLAIM_MARGIN_S = 300
+# What suggests an edit. Provisional, like SplicePolicy: if this reaches the product, these move into
+# api/verdict-policy.json.
+LEVEL_JUMP_MHZ = 3.0      # |mean after - mean before| above this
+OFFSET_SPAN_S = 30        # two sustained stretches preferring times this far apart
+
+
+def suspicions(report):
+    """Why an `analyse` report suggests an edit, one phrase each; empty if nothing does."""
+    out = []
+    if report["level_jump_mhz"] > LEVEL_JUMP_MHZ:
+        out.append(f"level jump {report['level_jump_mhz']:.2f} mHz at clip second {report['level_jump_at_rel_s']}")
+    if report["offset_span_s"] >= OFFSET_SPAN_S:
+        out.append(f"sustained preferred offsets span {report['offset_span_s']} s")
+    return out
 
 
 def log(*a):
@@ -53,13 +66,14 @@ def one(clip_path, readings, ref, from_unix, to_unix, policy):
         return row
     start = scores["best"]["start_unix"]
     splice = analyse(readings, ref.series, start)
+    reasons = suspicions(splice)
     row.update({
         "best_start": start, "places": scores["places"], "p_false": scores["p_false"],
         "rms_mhz": scores["best"]["rms_mhz"], "usable_seconds": int(np.sum(readings.valid)),
         "found": would_verify(scores, policy,
                               1.0 if not scores["level_in_tolerance"] or scores["p_false"] is None
                               else min(1.0, scores["p_false"])),
-        "splice": splice,
+        "splice": {**splice, "suspected": bool(reasons), "reasons": reasons},
     })
     return row
 

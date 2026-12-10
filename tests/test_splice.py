@@ -19,6 +19,7 @@ from enf.search import search  # noqa: E402
 from enf.series import Series  # noqa: E402
 from enf.splice import analyse, level_jump, offset_span  # noqa: E402
 from enf.synth import FS, T0, grid, phone_clip, truth_at  # noqa: E402
+from research.splice import suspicions  # noqa: E402
 
 LOG_S = 4 * 3600
 LOG_T0 = int(np.ceil(T0 / 60) * 60)
@@ -108,9 +109,7 @@ def test_a_pristine_clip_is_not_suspected(world):
     # test_enf.py); the detector only needs a unique placement to analyse.
     assert scores["places"] == 1
     out = analyse(clip, ref, scores["best"]["start_unix"])
-    assert not out["suspected"] and out["reasons"] == []
-    assert out["level_jump_mhz"] < DEFAULT_SPLICE.level_jump_mhz
-    assert out["offset_span_s"] < DEFAULT_SPLICE.offset_span_s
+    assert suspicions(out) == []
     assert out["n_windows"] >= 10
     assert sum(1 for p in out["offsets"] if p["confident"]) <= 2
 
@@ -125,7 +124,7 @@ def test_a_time_splice_produces_two_offset_clusters(world):
     scores = _place(clip, ref)
     assert scores is not None
     out = analyse(clip, ref, scores["best"]["start_unix"])
-    assert out["suspected"], out
+    assert suspicions(out), out
     assert out["offset_span_s"] >= 1000          # the halves come from 1800 s apart
     offsets = {p["offset_s"] for p in out["offsets"] if p["confident"]}
     assert len(offsets) >= 2
@@ -141,8 +140,7 @@ def test_a_level_splice_is_detected(world):
     scores = _place(clip, ref)
     assert scores is not None
     out = analyse(clip, ref, scores["best"]["start_unix"])
-    assert out["level_jump_mhz"] > DEFAULT_SPLICE.level_jump_mhz, out
-    assert out["suspected"] and "level jump" in out["reasons"][0]
+    assert "level jump" in suspicions(out)[0], out
     assert 80 <= out["level_jump_at_rel_s"] <= 100
 
 
@@ -155,5 +153,5 @@ def test_splice_analysis_survives_a_poor_placement(world):
     assert scores is not None
     out = analyse(clip, ref, scores["best"]["start_unix"])
     assert out["start_unix"] == scores["best"]["start_unix"]
-    assert isinstance(out["suspected"], bool)
+    assert isinstance(suspicions(out), list)
     assert all(p["offset_s"] >= -DEFAULT_SPLICE.max_offset_s for p in out["offsets"])

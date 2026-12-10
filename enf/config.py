@@ -71,17 +71,14 @@ class SearchConfig:
 
 @dataclass(frozen=True)
 class SplicePolicy:
-    """Trace-level discontinuity analysis (splice.py). Research-provisional: the thresholds were
-    set to separate synthetic joins from pristine clips in tests/test_splice.py and a batch
-    over the real clip corpus (`python3 -m research splice --manifest ...`), and are not yet
-    product policy. If the analysis reaches the product, these move into the verdict policy
-    file (api/verdict-policy.json) like every other number that decides anything."""
+    """How the trace-level discontinuity analysis (splice.py) measures. Research-provisional: set to
+    separate synthetic joins from pristine clips in tests/test_splice.py and a batch over the real clip
+    corpus (`python3 -m research splice --manifest ...`). What counts as an edit is decided in
+    research/splice.py."""
     window_s: int = 30              # local window that probes for a different reference time
     hop_s: int = 5
     max_offset_s: int = 3600        # how far from the found start a window may prefer (-1 h .. +1 h)
     min_side_s: int = 20            # a level jump needs at least this many readings on each side
-    level_jump_mhz: float = 3.0     # |mean after - mean before| above this suggests a join
-    offset_span_s: int = 30         # two sustained clusters this far apart suggests a join
     offset_gain_mhz: float = 1.0    # a window that improves by this much at its preferred time is
                                     #   `confident`; a run away from the found start must be all confident
     min_cluster: int = 4            # windows in one stretch of clip that must prefer a time before it
