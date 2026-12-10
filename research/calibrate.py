@@ -39,12 +39,13 @@ import numpy as np
 from scipy.stats import beta
 
 from enf import audio
-from enf.__main__ import hum_json
 from enf.config import DEFAULT_ESTIMATOR, DEFAULT_QUALITY
 from enf.errors import ClipRejected
 from enf.hum import precheck
 from enf.search import search
 from enf.series import Series, read_jsonl
+
+from api.verdict import decide
 
 from . import paths, rawclips
 
@@ -198,7 +199,7 @@ def _measure(samples, measured_id, stratum, length_s, truth, source, cache):
     if report is None:                      # from cache: no full report to show
         hum = {"usable": True, "harmonic": readings.harmonic, "cached": True}
     else:
-        hum = hum_json(report)
+        hum = report.to_json()
     if stratum == "keeper_raw":
         provenance, confidence, precision = "raw_index", "high", 0.0
     else:
@@ -307,17 +308,8 @@ def calibrated_p_false(raw, domain_locations, curve):
 
 
 def would_verify(scores, policy, p_cal):
-    """decide()'s gates on one search result, on the calibrated p_false. Nothing is tuned per
-    trial; this is the shipped policy read as data."""
-    if scores is None or not scores.get("level_in_tolerance") or scores.get("p_false") is None:
-        return False
-    found, evidence = policy["found"], policy["evidence"]
-    return (p_cal <= found["max_p_false"]
-            and scores["best"]["rms_mhz"] <= found["max_rms_mhz"]
-            and scores["places"] == 1
-            and scores["n_eff"] >= evidence["min_n_eff"]
-            and scores["valid_fraction"] >= evidence["min_valid_fraction"]
-            and scores["null"]["locations"] >= evidence["min_null_locations"])
+    """The API's verdict (api/verdict.py) on one search result, decided on the calibrated p_false."""
+    return scores is not None and scores["p_false"] is not None and decide({**scores, "p_false": p_cal}, policy) == "found"
 
 
 def is_found(scores, policy, p_cal, usable_seconds):

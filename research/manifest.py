@@ -25,7 +25,6 @@ from pathlib import Path
 import numpy as np
 
 from enf import audio
-from enf.__main__ import hum_json
 from enf.errors import ClipRejected
 from enf.hum import precheck
 from enf.search import clip_vector
@@ -266,7 +265,7 @@ def build_manifest(clips_dir, csv_path, mac_minutes, mac_index, pi_minutes, pi_i
         if samples is not None:
             report, hum_error = _measure(samples)
             if report is not None:
-                hum = hum_json(report)
+                hum = report.to_json()
                 if report.ok:
                     _, trace = clip_vector(report.best.readings)
             meta["pcm_sha256"] = hashlib.sha256(
