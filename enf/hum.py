@@ -6,7 +6,7 @@ from scipy import signal
 
 from .config import DEFAULT_ESTIMATOR, DEFAULT_HUM, DEFAULT_QUALITY, HARMONICS, MIN_CLIP_READINGS, NOMINAL_HZ
 from .errors import ClipRejected
-from .estimator import Readings, estimate
+from .estimator import Readings, estimate_bands
 
 
 @dataclass
@@ -50,7 +50,7 @@ def band_snr(f, pxx, harmonic, cfg=DEFAULT_ESTIMATOR):
 def precheck(x, fs, est_cfg=DEFAULT_ESTIMATOR, quality=DEFAULT_QUALITY, policy=DEFAULT_HUM):
     """HumReport for samples x at rate fs. Raises ClipRejected (too_short) if the clip yields fewer than
     MIN_CLIP_READINGS readings (every band uses the same windows, so they all yield the same count)."""
-    readings = [estimate(x, fs, h, cfg=est_cfg, quality=quality) for h in HARMONICS]
+    readings = estimate_bands(x, fs, HARMONICS, cfg=est_cfg, quality=quality)
     if len(readings[0].t) < MIN_CLIP_READINGS:
         raise ClipRejected("too_short", f"{len(x) / fs:.1f} s gives {len(readings[0].t)} readings; at least {MIN_CLIP_READINGS} are needed")
     f, pxx = signal.welch(x, fs, nperseg=int(min(len(x), 16 * fs)), nfft=1 << int(np.ceil(np.log2(32 * fs))))

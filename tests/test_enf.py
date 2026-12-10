@@ -8,8 +8,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from enf import keeper  # noqa: E402
-from enf.config import ENF_OUTPUT_VERSION, GAP, DEFAULT_ESTIMATOR as CFG, DEFAULT_QUALITY, DEFAULT_SEARCH  # noqa: E402
-from enf.estimator import Readings, StreamingEstimator, estimate  # noqa: E402
+from enf.config import ENF_OUTPUT_VERSION, GAP, DEFAULT_ESTIMATOR as CFG, DEFAULT_QUALITY, DEFAULT_SEARCH, HARMONICS  # noqa: E402
+from enf.estimator import Readings, StreamingEstimator, estimate, estimate_bands  # noqa: E402
 from enf.hum import precheck  # noqa: E402
 from enf.rawstore import RawReader  # noqa: E402
 from enf.readings import MinuteStore, check_record, dequantize, minute_record, quantize  # noqa: E402
@@ -43,6 +43,17 @@ def test_reading_needs_a_peak_inside_the_search_band(offset_hz, expect_valid):
         assert np.max(np.abs(r.f - (60 + offset_hz))) < 1e-3
     else:
         assert not r.valid.any()
+
+
+def test_bands_read_together_match_each_read_alone():
+    e = grid(200)
+    x = tone(e, 0, 60 * FS, FS, harmonics=((1, 0.05), (2, 0.02), (4, 0.01)))
+    together = estimate_bands(x, FS, HARMONICS, t0=T0)
+    for h, b in zip(HARMONICS, together):
+        alone = estimate(x, FS, h, t0=T0)
+        assert b.harmonic == h
+        for name in ("t", "f_raw", "snr_db", "valid"):
+            assert np.array_equal(getattr(alone, name), getattr(b, name)), (h, name)
 
 
 def test_streaming_matches_batch():
