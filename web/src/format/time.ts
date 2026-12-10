@@ -9,6 +9,11 @@ export function clock(unix: number, seconds = true): string {
   });
 }
 
+/** "8:25 – 8:29 PM" */
+export function clockRange(from: number, to: number): string {
+  return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).formatRange(from * 1000, to * 1000);
+}
+
 /** "Sat, Dec 5" */
 export function day(unix: number): string {
   return new Date(unix * 1000).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
@@ -62,10 +67,4 @@ export function relative(unix: number, now: number): string {
   if (abs < 3600) return rtf.format(Math.round(d / 60), "minute");
   if (abs < 86400) return rtf.format(Math.round(d / 3600), "hour");
   return rtf.format(Math.round(d / 86400), "day");
-}
-
-/** A moment as a datetime-local field's value, in the visitor's zone: "2026-12-05T21:29". */
-export function toLocalInput(unix: number): string {
-  const d = new Date(unix * 1000);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }

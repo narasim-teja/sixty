@@ -17,8 +17,8 @@ const shell =
 
 const variants: Record<Variant, string> = {
   primary:
-    "border-gold-deep bg-gold text-ink shadow-[0_1px_0_oklch(1_0_0/0.5)_inset,0_6px_14px_-8px_oklch(0.5_0.1_80/0.7)] " +
-    "hover:bg-gold-hover hover:text-ink active:bg-gold-press",
+    "border-gold-deep bg-gold text-night shadow-[0_1px_0_oklch(1_0_0/0.5)_inset,0_6px_14px_-8px_oklch(0.5_0.1_80/0.7)] " +
+    "hover:bg-gold-hover hover:text-night active:bg-gold-press",
   secondary: "border-blue bg-transparent text-blue-deep hover:bg-blue-soft hover:text-blue-deep",
   quiet: "border-transparent bg-transparent text-blue-deep hover:bg-blue-soft hover:text-blue-deep",
 };
@@ -74,16 +74,23 @@ export function LinkButton({ href, variant = "secondary", size = "md", class: cl
 }
 
 /** A file picker in the same vocabulary: the label is the control, the input stays for the keyboard and screen readers. */
-export function FileButton({ onPick, accept, variant = "secondary", size = "md", children }: {
+export function FileButton({ onPick, accept, id, variant = "secondary", size = "md", class: cls = "", children }: {
   onPick: (file: File | undefined) => void;
   accept?: string;
+  /** For another label that opens the same picker. */
+  id?: string;
   variant?: Variant;
   size?: Size;
+  class?: string;
   children: ComponentChildren;
 }) {
   return (
-    <label class={classes(variant, size, "cursor-pointer focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-hum-ink")}>
-      <input type="file" accept={accept} class="sr-only" onChange={(e) => onPick(e.currentTarget.files?.[0])} />
+    <label class={classes(variant, size, `cursor-pointer focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-hum-ink ${cls}`)}>
+      <input
+        type="file" id={id} accept={accept} class="sr-only"
+        // Cleared, so choosing the same file again counts as a choice.
+        onChange={(e) => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ""; onPick(file); }}
+      />
       <Label>{children}</Label>
     </label>
   );

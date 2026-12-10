@@ -240,29 +240,6 @@
     scrollbar-color: var(--color-mountain) var(--color-bg);
   }
 
-  /* The chevron sits in the select's right padding: give it pr-10 where it is styled. */
-  select {
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%232f56c0' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 0.75rem center;
-    background-size: 1.1rem;
-  }
-
-  input[type="datetime-local"] {
-    font-family: var(--font-mono);
-    font-size: var(--text-code);
-    font-variant-numeric: tabular-nums;
-  }
-
-  input[type="datetime-local"]::-webkit-calendar-picker-indicator {
-    cursor: pointer;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%232f56c0' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='10' r='7.5'/%3E%3Cpath d='M10 5.8V10l2.8 1.8'/%3E%3C/svg%3E");
-    background-size: 1.1rem;
-    background-position: center;
-    background-repeat: no-repeat;
-  }
-
   /* Every animation and transition has a still alternative. */
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -349,5 +326,49 @@
   @supports (corner-shape: bevel) {
     border-radius: var(--radius-chamfer) 0 var(--radius-chamfer) 0;
     corner-shape: bevel;
+  }
+}
+
+/*
+ * The dark stage: the same roles, for a section lit from one side. Everything inside (buttons, notes,
+ * fields) follows, because every component names roles and never a colour. Gold and its dark label stay.
+ * Contrast on night: ink 17:1, ink-2 11:1, muted 6.6:1, blue-deep 8:1.
+ */
+@layer base {
+  .night {
+    --color-bg: var(--color-night);
+    --color-white: oklch(0.21 0.006 260);
+    --color-surface: oklch(0.24 0.008 260);
+    --color-surface-2: oklch(0.29 0.009 260);
+    --color-line: oklch(0.31 0.009 260);
+    --color-line-strong: oklch(0.45 0.01 260);
+    --color-ink: var(--color-on-night);
+    --color-ink-2: var(--color-on-night-2);
+    --color-muted: oklch(0.66 0.008 260);
+    --color-blue: oklch(0.6 0.15 262);
+    --color-blue-deep: oklch(0.78 0.1 258);
+    --color-blue-soft: oklch(0.28 0.05 262);
+    --color-valley: oklch(0.42 0.1 260);
+    --color-action: var(--color-on-night);
+    --color-action-soft: oklch(0.28 0.05 262);
+    --color-action-line: oklch(0.42 0.08 262);
+    --color-hum: oklch(0.6 0.15 262);
+    --color-hum-ink: oklch(0.78 0.1 258);
+    --color-hum-soft: oklch(0.28 0.05 262);
+    --color-match: oklch(0.78 0.1 258);
+    --color-match-soft: oklch(0.28 0.05 262);
+    --color-match-line: oklch(0.42 0.08 262);
+    --color-mismatch: oklch(0.76 0.13 27);
+    --color-mismatch-soft: oklch(0.27 0.06 27);
+    --color-mismatch-line: oklch(0.42 0.1 27);
+    --color-neutral: oklch(0.8 0.01 260);
+    --color-neutral-soft: oklch(0.26 0.008 260);
+    --color-neutral-line: oklch(0.4 0.01 260);
+    --color-warn: oklch(0.82 0.11 82);
+    --color-warn-soft: oklch(0.27 0.04 80);
+    --color-warn-line: oklch(0.42 0.07 80);
+    background: var(--color-bg);
+    color: var(--color-ink);
+    color-scheme: dark;
   }
 }

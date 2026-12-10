@@ -17,10 +17,14 @@ export interface Playing {
 
 type AudioCtor = typeof AudioContext;
 
-export function playWander(readingsMhz: (number | null)[]): Playing {
+function openAudio(): AudioContext {
   const Ctor: AudioCtor | undefined = window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext;
   if (!Ctor) throw new Error("this browser can't make sound");
-  const ctx = new Ctor();
+  return new Ctor();
+}
+
+export function playWander(readingsMhz: (number | null)[]): Playing {
+  const ctx = openAudio();
   const seconds = readingsMhz.length / SPEED;
   // A missing reading holds the last one: silence would read as a gap in the grid, which it isn't.
   let last = 0;
@@ -49,5 +53,29 @@ export function playWander(readingsMhz: (number | null)[]): Playing {
     done,
     // stop() throws only before start(), which ran above; after the end it is a no-op.
     stop: () => osc.stop(),
+  };
+}
+
+/** A tone that follows whichever reading is under the pointer. Made on a click: browsers ask for one. */
+export interface Needle {
+  /** Sound this reading, or fall silent. */
+  at(mhz: number | null): void;
+  close(): void;
+}
+
+export function createNeedle(): Needle {
+  const ctx = openAudio();
+  const tone = ctx.createOscillator(), level = ctx.createGain();
+  tone.type = "triangle";
+  tone.frequency.value = PITCH * 60;
+  level.gain.value = 0;
+  tone.connect(level).connect(ctx.destination);
+  tone.start();
+  return {
+    at(mhz) {
+      if (mhz !== null) tone.frequency.setTargetAtTime(PITCH * (60 + (mhz / 1000) * STRETCH), ctx.currentTime, 0.02);
+      level.gain.setTargetAtTime(mhz === null ? 0 : 0.16, ctx.currentTime, mhz === null ? 0.08 : 0.03);
+    },
+    close() { void ctx.close(); },
   };
 }

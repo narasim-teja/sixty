@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { clock } from "../../../format/time.ts";
 import type { TracePoint } from "../../../ui/trace.ts";
 import { LOCKED_AT, motionOf, type Motion, type Piece } from "../match.ts";
-import { drawPrint, offBy, PLOT, PRINT_H, PRINT_W, readInks, scaleOf } from "./print.ts";
+import { readInks } from "../../../ui/inks.ts";
+import { drawPrint, offBy, PLOT, PRINT_H, PRINT_W, scaleOf } from "./print.ts";
 import type { SheetScene } from "./scene.ts";
 
 /** What the sheet shows: a log, the piece that finds its place on it, and where they are from. */

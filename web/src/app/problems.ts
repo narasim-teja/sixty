@@ -23,7 +23,7 @@ export function describe(error: unknown): Problem {
   if (error instanceof ApiError) {
     const copy = BY_STATUS[error.status]
       ?? (error.status < 500
-        ? { tone: "warn" as const, title: "That didn't work", body: "Check the file and the date, then try again." }
+        ? { tone: "warn" as const, title: "That didn't work", body: "Check the file, then try again." }
         : { tone: "error" as const, title: "Something broke on our side", body: "It isn't your recording. Try again in a minute." });
     return { ...copy, retryAfterS: error.retryAfterS, detail: error.message };
   }

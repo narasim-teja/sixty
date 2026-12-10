@@ -5,6 +5,7 @@
  */
 import { clock } from "../../../format/time.ts";
 import { runs, spanOf, type TracePoint } from "../../../ui/trace.ts";
+import type { Inks } from "../../../ui/inks.ts";
 import { misfit, readingAt, type Motion, type Piece } from "../match.ts";
 
 export const PRINT_W = 2048;
@@ -12,35 +13,6 @@ export const PRINT_H = 1024;
 
 /** The print's plot area, as fractions of the print: where the trace may run. */
 export const PLOT = { left: 0.045, right: 0.955, top: 0.17, bottom: 0.83 } as const;
-
-/** Colours read from the theme's tokens, once, so the print and the page never drift apart. */
-export interface Inks {
-  sheet: string; ink: string; ink2: string; muted: string; line: string; mountain: string;
-  blue: string; gold: string; goldDeep: string; goldSoft: string;
-}
-
-/** A CSS colour (any syntax the browser knows, oklch included) as sRGB hex, which three.js can read. */
-function srgb(css: string, probe: CanvasRenderingContext2D): string {
-  probe.clearRect(0, 0, 1, 1);
-  probe.fillStyle = css;
-  probe.fillRect(0, 0, 1, 1);
-  const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
-  return `#${[r, g, b].map((c) => c!.toString(16).padStart(2, "0")).join("")}`;
-}
-
-export function readInks(el: Element = document.documentElement): Inks {
-  const css = getComputedStyle(el);
-  const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
-  const v = (name: string) => {
-    const value = css.getPropertyValue(`--color-${name}`).trim();
-    if (!value) throw new Error(`theme token --color-${name} is missing`);
-    return srgb(value, probe);
-  };
-  return {
-    sheet: v("bg"), ink: v("ink"), ink2: v("ink-2"), muted: v("muted"), line: v("line"), mountain: v("mountain"),
-    blue: v("blue"), gold: v("gold"), goldDeep: v("gold-deep"), goldSoft: v("gold-soft"),
-  };
-}
 
 export interface PrintScale {
   x: (index: number) => number;

@@ -8,7 +8,7 @@ import {
   LineBasicMaterial, LineSegments, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer,
 } from "three";
 import { creases, facets, SHEET, vertices, vix } from "./miura.ts";
-import type { Inks } from "./print.ts";
+import type { Inks } from "../../../ui/inks.ts";
 
 export interface SheetScene {
   /** Fold to `theta` (radians), show the print as it is now, apply the pointer tilt, and render. */

@@ -10,8 +10,8 @@ import { day, duration, monthDay, relative } from "../../format/time.ts";
 import { Button, LinkButton } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { LiveDot, Skeleton } from "../../ui/Bits.tsx";
-import { PITCH, playWander, SPEED, STRETCH, type Playing } from "./clip/wander.ts";
-import { loadDemo, type Demo } from "./demo.ts";
+import { PITCH, playWander, SPEED, STRETCH, type Playing } from "../check/wander.ts";
+import { loadDemo, type Demo } from "../check/demo.ts";
 import { HeroSheet, type SheetStory } from "./sheet/HeroSheet.tsx";
 
 export function Hero({ log }: { log: Log | null }) {

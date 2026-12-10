@@ -7,13 +7,12 @@ const everyMs = (c: Clip) => (c.status === "waiting" ? 10_000 : 700);
 const RETRY_MS = 5000;
 const finished = (c: Clip) => c.status === "done" || c.status === "failed";
 
-/** The check the upload just answered with, so its page opens without a wait. */
-let fresh: Clip | null = null;
-export const remember = (clip: Clip) => { fresh = clip; };
-
-export function useClip(id: string): { clip: Clip | null; error: unknown } {
-  const [state, setState] = useState<{ clip: Clip | null; error: unknown }>({ clip: fresh?.id === id ? fresh : null, error: null });
+/** `first`: what is already known of it, such as the upload's own answer. A null id follows nothing. */
+export function useClip(id: string | null, first: Clip | null = null): { clip: Clip | null; error: unknown } {
+  const [state, setState] = useState<{ clip: Clip | null; error: unknown }>({ clip: first, error: null });
   useEffect(() => {
+    setState({ clip: first, error: null });
+    if (id === null) return;
     let alive = true, timer = 0;
     const run = async () => {
       clearTimeout(timer);
@@ -40,5 +39,6 @@ export function useClip(id: string): { clip: Clip | null; error: unknown } {
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [id]);
-  return state;
+  // Until the effect above has run for a new id, the state is still the last one's.
+  return state.clip && state.clip.id !== id ? { clip: first, error: null } : state;
 }
