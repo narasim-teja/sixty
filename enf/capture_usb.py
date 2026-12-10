@@ -1,5 +1,4 @@
-"""Userspace USB isochronous capture: every packet is one USB frame of audio (docs/keeper-timing.md,
-"Keeper timing: every sample timed by its USB frame").
+"""Userspace USB isochronous capture: every packet is one USB frame of audio.
 
 Cards like the PCM2902 make their samples on a clock that hunts around the host's USB timing; each
 isochronous packet says how many samples the card made in that 1 ms frame. Reading the endpoint

@@ -1,7 +1,6 @@
 """Timebases: what a stored sample's time is measured in, before it is tied to UTC.
 
-Time is resolved in two stages (docs/keeper-timing.md, "Keeper timing: every sample timed by its USB
-frame"):
+Time is resolved in two stages:
 
   Stage A  stored sample -> tick, exact, no fitted parameter (this module)
   Stage B  tick -> UTC, fitted from arrival times (rawstore.arrival_line, RateFit)

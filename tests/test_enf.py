@@ -504,7 +504,7 @@ def test_three_minute_clips_are_found_in_most_places():
     policy's found.max_p_false in most places. One grid is not enough: under the same model the
     share found varies from 0.50 to 0.86 between seeds (2026-12-09), so a threshold on a single
     seed only measures that seed's luck. Pooled over these four it is ~0.67, matching the real
-    keeper-raw 180 s clips (68% found against a 4-day log, docs/calibration-results.md)."""
+    keeper-raw 180 s clips (68% found against a 4-day log)."""
     ps = []
     for seed in (7, 8, 9, 10):
         e = grid(LOG_S + 1200, seed=seed)

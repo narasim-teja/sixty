@@ -10,8 +10,6 @@ Run from the repository root::
     python3 -m research fit                  # fit the policy's p_false curve from a report
     python3 -m research gridfit              # refit the synthetic grid model to the live log
     python3 -m research splice               # splice / discontinuity analysis of a clip
-
-See ``docs/roadmap.md`` for what these answer.
 """
 
 __version__ = 1

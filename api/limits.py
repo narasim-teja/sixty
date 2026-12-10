@@ -8,13 +8,13 @@ MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 UPLOAD_DEADLINE_S = 15 * 60
 
 # The log. The Pi's readings are trusted from here on: before 2026-12-05 14:40 UTC its samples were
-# not timed by USB frame and its minutes are mistimed (docs/keeper-timing.md).
+# not timed by USB frame and its minutes are mistimed.
 LOG_START_UNIX = 1_796_481_600
 LOG_STALE_S = 10 * 60          # a newest minute older than this means the keeper or its sync is behind
 LOG_WAIT_MAX_S = 20 * 60       # how long a clip waits for the log to reach its upload
 # The widest search, counted back from the upload or the end of the requested window. p_false has only
-# been checked on real data up to about four days (docs/calibration-results.md): raise this only with
-# a calibration run that covers the new width.
+# been checked on real data up to about four days: raise this only with a calibration run that covers
+# the new width.
 MAX_SEARCH_S = 4 * 86400
 
 # One address, and everyone together.

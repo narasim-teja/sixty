@@ -1,5 +1,8 @@
 # Private recordings, keeper log and research output: kept in S3, never in git
 /data/
+# Private notes. The leading slash matters: web/src/screens/docs/ is part of the app
+/docs/
+/CLAUDE.local.md
 .env
 .env.*
 !.env.example

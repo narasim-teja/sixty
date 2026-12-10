@@ -5,7 +5,7 @@ Two questions, both answerable only against the live log:
 1. **Is ``p_false`` honest?** Search clips in references they were *not* recorded against, at 60,
    120, 180 and 300 s, against whole other days and the other keeper's log. If the statistic is
    calibrated, P(p_false <= x) <= x for x = 0.1, 0.01, 0.001, as in the synthetic test
-   (``tests/test_enf.py::test_p_false_is_calibrated_for_clips_not_in_the_log``) and in docs/method.md.
+   (``tests/test_enf.py::test_p_false_is_calibrated_for_clips_not_in_the_log``).
    A "found" under the shipped verdict policy on a null trial is a false accusation.
 
 2. **Does a clip that is in the reference get placed?** Search the same clips where they belong,
@@ -13,7 +13,7 @@ Two questions, both answerable only against the live log:
 
 Null references are selected so the clip's true time is outside them by construction, and true
 times come from the manifest's metadata (capture sidecars, field log, container tags) or the raw
-store's index, never from the search itself. See ``docs/roadmap.md`` and ``docs/video-enf-research.md``.
+store's index, never from the search itself.
 
 The calibration claim is made only over trials the product can reach: clips with at least
 ``sell.min_usable_seconds`` of usable hum, because a shorter clip is refused before payment and

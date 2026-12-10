@@ -2,7 +2,7 @@
 
 The acceptance metric is the one that failed: on null trials (the clip was not recorded at any
 searched location) the *reported* p_false must satisfy P(p_false <= x) <= x, tested with the same
-3-sigma rule as tests/test_enf.py and docs/method.md. The reported value under a policy with a curve
+3-sigma rule as tests/test_enf.py. The reported value under a policy with a curve
 is raw x m(scope), so for each bucket of domain_locations we solve for the smallest multiplier
 m >= 1 that makes that hold on the fit recordings, then check it on disjoint holdout recordings.
 

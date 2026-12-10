@@ -8,13 +8,12 @@ matched against that log. It covers the US Eastern grid, from December 5, 2026.
 
 | Path | What |
 | --- | --- |
-| `enf/` | Signal code: capture, frequency readings, the hum check, the search and its statistics |
+| `enf/` | Signal code: capture, frequency readings, the hum check, the search and its statistics ([how it works](METHOD.md)) |
 | `research/` | Clip manifest, calibration, grid-model fitting, splice analysis |
 | `api/` | The web API (FastAPI, SQLite); `verdict-policy.json` holds the thresholds for "found" |
-| `keeper/` | [The Pi](keeper/README.md): uploading its log to S3 |
+| `keeper/` | What the Pi runs to upload its log to S3 |
 | `web/` | The web app (Preact); `PRODUCT.md` and `DESIGN.md` say who it is for and how it looks |
-| `deploy/` | [The AWS setup](deploy/README.md) |
-| `docs/` | [How it works](docs/method.md), [what's next](docs/next.md), the [roadmap](docs/roadmap.md) and the research notes |
+| `deploy/` | Deploying: `deploy.sh` puts the API on its server, `web.jsonc` the web app on Cloudflare |
 | `data/` | Private recordings and logs, never in git |
 
 ## Run it
