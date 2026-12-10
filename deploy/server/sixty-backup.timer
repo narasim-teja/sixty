@@ -1,0 +1,9 @@
+[Unit]
+Description=Sixty: back up the results every night
+
+[Timer]
+OnCalendar=*-*-* 08:10:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,16 @@
+[Unit]
+Description=Sixty: fetch the keeper's minute records from S3
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=sixty
+StateDirectory=sixty-log
+EnvironmentFile=/etc/sixty/server.env
+ExecStart=/usr/local/bin/aws s3 sync s3://${SIXTY_BUCKET}/pi/minutes/ /var/lib/sixty-log/minutes --only-show-errors
+Environment=AWS_REGION=us-east-1
+TimeoutStartSec=5min
+ProtectSystem=strict
+PrivateTmp=yes
+NoNewPrivileges=yes

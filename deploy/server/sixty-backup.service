@@ -1,0 +1,16 @@
+[Unit]
+Description=Sixty: back the results database up to S3
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=sixty
+Environment=AWS_REGION=us-east-1
+EnvironmentFile=/etc/sixty/server.env
+ExecStart=/usr/bin/python3 -c "import sqlite3; a = sqlite3.connect('/var/lib/sixty/sixty.db'); b = sqlite3.connect('/tmp/sixty.db'); a.backup(b); b.close()"
+ExecStart=/usr/local/bin/aws s3 cp /tmp/sixty.db s3://${SIXTY_BUCKET}/backup/sixty.db --only-show-errors
+ProtectSystem=strict
+ReadWritePaths=/var/lib/sixty
+PrivateTmp=yes
+NoNewPrivileges=yes

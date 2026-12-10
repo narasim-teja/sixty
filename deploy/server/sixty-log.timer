@@ -1,0 +1,9 @@
+[Unit]
+Description=Sixty: fetch the log every minute, after the Pi's upload (at :20)
+
+[Timer]
+OnCalendar=*-*-* *:*:35
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

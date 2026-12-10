@@ -1,0 +1,34 @@
+[Unit]
+Description=Sixty API
+After=network.target
+
+[Service]
+User=sixty
+WorkingDirectory=/opt/sixty/current
+Environment=SIXTY_LOG_DIR=/var/lib/sixty-log/minutes
+Environment=SIXTY_DATA_DIR=/var/lib/sixty
+Environment=SIXTY_WEB_ORIGIN=https://sixty.narasim.me
+Environment=SIXTY_CLIENT_IP_HEADER=x-real-ip
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/sixty/current/.venv/bin/uvicorn --factory api.app:create --host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log --timeout-graceful-shutdown 30
+Restart=always
+RestartSec=3
+TimeoutStopSec=90
+StateDirectory=sixty
+MemoryMax=1400M
+# It decodes strangers' files: no outside network, nothing writable but its own data.
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

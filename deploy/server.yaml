@@ -1,0 +1,90 @@
+Description: Sixty's server - one EC2 instance behind its own address. No SSH; use SSM.
+
+Parameters:
+  ImageId:
+    Type: AWS::EC2::Image::Id
+    Default: ami-087d726767415c3e3      # Ubuntu 24.04 arm64, December 2026. Pinned: a new image replaces the server.
+  SubnetId:
+    Type: AWS::EC2::Subnet::Id
+    Default: subnet-05dfd336d21884fb5   # the default VPC, us-east-1a
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Default: vpc-06da62911625a260a
+
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {Service: ec2.amazonaws.com}, Action: "sts:AssumeRole"}]
+      ManagedPolicyArns: ["arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"]
+      Policies:
+        - PolicyName: bucket
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow                # the minute records and deployed code; not the raw audio
+                Action: "s3:GetObject"
+                Resource: [!Sub "arn:aws:s3:::sixty-keeper-${AWS::AccountId}/pi/minutes/*", !Sub "arn:aws:s3:::sixty-keeper-${AWS::AccountId}/deploy/*"]
+              - Effect: Allow
+                Action: "s3:ListBucket"
+                Resource: !Sub "arn:aws:s3:::sixty-keeper-${AWS::AccountId}"
+                Condition: {StringLike: {"s3:prefix": "pi/minutes/*"}}
+              - Effect: Allow
+                Action: "s3:PutObject"
+                Resource: !Sub "arn:aws:s3:::sixty-keeper-${AWS::AccountId}/backup/*"
+
+  Profile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: {Roles: [!Ref Role]}
+
+  Firewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Sixty web traffic only
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: redirect and certificates}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: https}
+
+  Server:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: t4g.small
+      SubnetId: !Ref SubnetId
+      SecurityGroupIds: [!Ref Firewall]
+      IamInstanceProfile: !Ref Profile
+      DisableApiTermination: true
+      MetadataOptions: {HttpTokens: required, HttpPutResponseHopLimit: 1}
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: {VolumeSize: 20, VolumeType: gp3, Encrypted: true}
+      Tags: [{Key: Name, Value: sixty}]
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          # Packages only. Everything else comes with each deploy (deploy/server/install.sh).
+          set -euxo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends ffmpeg python3 curl unzip gnupg ca-certificates unattended-upgrades
+          curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+          curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt -o /etc/apt/sources.list.d/caddy-stable.list
+          chmod o+r /usr/share/keyrings/caddy-stable-archive-keyring.gpg /etc/apt/sources.list.d/caddy-stable.list
+          echo 'Unattended-Upgrade::Origins-Pattern { "site=dl.cloudsmith.io"; };' > /etc/apt/apt.conf.d/52caddy
+          apt-get update
+          apt-get install -y caddy
+          curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-aarch64.zip -o /tmp/aws.zip
+          unzip -q /tmp/aws.zip -d /tmp && /tmp/aws/install && rm -rf /tmp/aws /tmp/aws.zip
+          curl -fsSL https://astral.sh/uv/0.13.14/install.sh | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh
+          touch /var/lib/sixty-server-ready
+
+  Address:
+    Type: AWS::EC2::EIP
+    Properties: {InstanceId: !Ref Server}
+
+Outputs:
+  InstanceId: {Value: !Ref Server}
+  Address: {Value: !Ref Address}
