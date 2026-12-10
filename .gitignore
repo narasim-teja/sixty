@@ -1,0 +1,14 @@
+# Private recordings, keeper log and research output: kept in S3, never in git
+/data/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+.DS_Store
