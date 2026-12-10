@@ -3,10 +3,20 @@ name = "sixty"
 version = "0.1.0"
 description = "Dates a recording from the power grid's hum in its audio."
 requires-python = ">=3.11"
-dependencies = ["numpy", "scipy", "soundfile"]
+dependencies = [
+    "fastapi>=0.167.0",
+    "numpy",
+    "scipy",
+    "soundfile",
+    "uvicorn>=0.56.0",
+]
 
 [dependency-groups]
-dev = ["pytest", "matplotlib"]
+dev = [
+    "pytest",
+    "matplotlib",
+    "httpx2>=2.18.1",
+]
 # The recording host only: PortAudio capture (Mac) and USB capture (Pi).
 capture = ["sounddevice", "libusb1"]
 
@@ -15,3 +25,4 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]

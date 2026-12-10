@@ -1,0 +1,26 @@
+"""Every limit the API applies, in one place. The thresholds for "found" are in verdict-policy.json."""
+
+# Clips. An N-second clip gives N - 9 readings, so 110 s is the shortest that can reach the verdict
+# policy's sell.min_usable_seconds (100).
+MIN_CLIP_S = 110
+MAX_CLIP_S = 600
+MAX_UPLOAD_BYTES = 200 * 1024 * 1024
+UPLOAD_DEADLINE_S = 15 * 60
+
+# The log. The Pi's readings are trusted from here on: before 2026-12-05 14:40 UTC its samples were
+# not timed by USB frame and its minutes are mistimed (docs/keeper-timing.md).
+LOG_START_UNIX = 1_796_481_600
+LOG_STALE_S = 10 * 60          # a newest minute older than this means the keeper or its sync is behind
+LOG_WAIT_MAX_S = 20 * 60       # how long a clip waits for the log to reach its upload
+# The widest search, counted back from the upload or the end of the requested window. p_false has only
+# been checked on real data up to about four days (docs/calibration-results.md): raise this only with
+# a calibration run that covers the new width.
+MAX_SEARCH_S = 4 * 86400
+
+# One address, and everyone together.
+UPLOADS_PER_HOUR = 10
+CLIPS_AT_ONCE = 2              # uploads in progress
+UPLOADS_IN_FLIGHT = 8
+BACKLOG = 40
+WORKERS = 2
+MAX_ATTEMPTS = 2               # a clip whose check dies with the process this often is given up on
