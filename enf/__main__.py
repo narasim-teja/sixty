@@ -44,15 +44,6 @@ def emit(command, outcome, **fields):
     print(json.dumps(doc, allow_nan=False, separators=(",", ":")), flush=True)
 
 
-def hum_json(rep):
-    b = rep.best
-    return {"usable": rep.ok, "harmonic": b.harmonic, "snr_db": round(b.snr_db, 2),
-            "usable_seconds": rep.usable_seconds, "clip_seconds": round(rep.seconds, 2),
-            "bands": [{"harmonic": x.harmonic, "snr_db": round(x.snr_db, 2),
-                       "smooth_mhz": round(x.smooth_mhz, 3), "offset_mhz": round(x.offset_mhz, 2),
-                       "usable": x.usable} for x in rep.bands]}
-
-
 def search_params():
     return {"search": asdict(DEFAULT_SEARCH), "estimator": asdict(DEFAULT_ESTIMATOR)}
 
@@ -81,7 +72,7 @@ def cmd_precheck(a):
         rep = precheck(audio.decode(a.clip), audio.DECODE_FS)
     except ClipRejected as e:
         return emit("precheck", "clip_rejected", reason=e.reason, detail=e.detail)
-    emit("precheck", "measured", hum=hum_json(rep))
+    emit("precheck", "measured", hum=rep.to_json())
     if a.plot:
         from .viz import hum_plot
         hum_plot(rep, plot_path(a.clip, "_hum.png"))
@@ -98,7 +89,7 @@ def cmd_search(a, ap):
         rep = precheck(audio.decode(a.clip), audio.DECODE_FS)
     except ClipRejected as e:
         return emit("search", "clip_rejected", reason=e.reason, detail=e.detail)
-    hum = hum_json(rep)
+    hum = rep.to_json()
     if not rep.ok:
         return emit("search", "no_hum", hum=hum)
     clip = rep.best.readings

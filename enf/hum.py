@@ -33,6 +33,12 @@ class HumReport:
     def usable_seconds(self):
         return float(np.sum(self.best.readings.valid) * DEFAULT_ESTIMATOR.hop_s) if self.ok else 0.0
 
+    def to_json(self):
+        return {"usable": self.ok, "harmonic": self.best.harmonic, "snr_db": round(self.best.snr_db, 2),
+                "usable_seconds": self.usable_seconds, "clip_seconds": round(self.seconds, 2),
+                "bands": [{"harmonic": b.harmonic, "snr_db": round(b.snr_db, 2), "smooth_mhz": round(b.smooth_mhz, 3),
+                           "offset_mhz": round(b.offset_mhz, 2), "usable": b.usable} for b in self.bands]}
+
 
 def band_snr(f, pxx, harmonic, cfg=DEFAULT_ESTIMATOR):
     span = cfg.search_hz * harmonic / NOMINAL_HZ
