@@ -1,11 +1,12 @@
 /**
  * The first viewport, and the whole check: the claim, and the trunk it is about. Pick or drop a file and it
- * becomes the trunk's missing wedge, ridged with its own sound; it is sent, tried against the log, and drops into place if
- * it is found. What the API would refuse is said here first; the API stays the authority.
+ * becomes the trunk's missing wedge, ridged with its own sound. It is sent at once, tried against the log, and
+ * drops into place if it is found. It is held back only if the API would refuse it, or if it seems older
+ * than the log. The API stays the authority.
  */
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { uploadClip, type Clip, type Log, type Window } from "../../api.ts";
+import { Cancelled, uploadClip, type Clip, type Log, type Window } from "../../api.ts";
 import { describe, type Problem } from "../../app/problems.ts";
 import { day, duration } from "../../format/time.ts";
 import { Button, FileButton, LinkButton } from "../../ui/Button.tsx";
@@ -20,8 +21,6 @@ import type { Track } from "../check/trunk/track.ts";
 import { useClip } from "../check/useClip.ts";
 import { savedBeforeLog, windowFor } from "../check/window.ts";
 
-/** Below this, a recording is often not distinctive enough to be found. */
-const FOUND_BEST_S = 180;
 const ACCEPT = "audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.opus,.flac,.mp4,.mov,.webm";
 const megabytes = (bytes: number) => bytes / 2 ** 20;
 
@@ -101,10 +100,15 @@ export function Check({ log, example, runExample }: {
     try {
       setSent(await uploadClip(picked.file, windowFor(picked.file, log), setProgress, abort.current.signal));
     } catch (error) {
-      setProblem(describe(error));
+      if (error instanceof Cancelled) again();
+      else setProblem(describe(error));
     }
     setProgress(null);
   };
+  // As soon as its length is known, or known to be unreadable here.
+  useEffect(() => {
+    if (picked && picked.seconds !== undefined && fixesFor(picked, log).length === 0 && !savedBeforeLog(picked.file, log)) void send();
+  }, [picked?.file, picked?.seconds]);
 
   return (
     <Stage
@@ -133,7 +137,7 @@ export function Check({ log, example, runExample }: {
           {error !== null && <ProblemNote problem={describe(error)} />}
           <Outcome clip={clip} arriving page={`/c/${clip.id}`}>
             <div class="flex flex-wrap items-center gap-2">
-              <Button onClick={again}>Check another</Button>
+              <FileButton onPick={pick} accept={ACCEPT}>Check another</FileButton>
               {clip.answer && clip.answer.verdict !== "rejected" && <LinkButton href={`/c/${clip.id}`} variant="quiet">{hum ? "See the evidence" : "Where we looked"}</LinkButton>}
             </div>
           </Outcome>
@@ -141,7 +145,7 @@ export function Check({ log, example, runExample }: {
       ) : progress !== null ? (
         <Sending file={picked!.file} progress={progress} onCancel={() => abort.current?.abort()} />
       ) : picked ? (
-        <Ready picked={picked} log={log} problem={problem} onSend={send} onPick={pick} />
+        <Held picked={picked} log={log} problem={problem} onSend={send} onPick={pick} />
       ) : (
         <div class="space-y-5">
           <p class="text-ink-2 sm:text-lg">Upload a recording and find out when it was made, from the power grid's hum hidden in the sound.</p>
@@ -150,6 +154,7 @@ export function Check({ log, example, runExample }: {
             {example && <Button variant="quiet" size="lg" onClick={() => setShowing("searching")}>Try an example</Button>}
           </div>
           <p class="text-sm text-muted">Free, no account. Works on three minutes or more of audio or video, recorded near something plugged in, in the eastern US or Canada.</p>
+          <p class="text-sm text-muted">We delete your recording after the check. Anyone with the result's link can open it.</p>
           <Behind log={log} />
         </div>
       )}
@@ -179,8 +184,8 @@ const Behind = ({ log }: { log: Log | null }) => log?.stale
   ? <Note tone="warn" title="The log is running behind">Anything recorded in the last few minutes has to wait until it catches up. Older recordings are fine.</Note>
   : null;
 
-/** A recording is picked: what it is, what stops it if anything does, and the button that sends it. */
-function Ready({ picked, log, problem, onSend, onPick }: {
+/** A recording that has not been sent: its length is still being read, or something stands in the way. */
+function Held({ picked, log, problem, onSend, onPick }: {
   picked: Picked;
   log: Log | null;
   problem: Problem | null;
@@ -189,7 +194,7 @@ function Ready({ picked, log, problem, onSend, onPick }: {
 }) {
   const { file, seconds } = picked;
   const fixes = fixesFor(picked, log);
-  const short = log !== null && typeof seconds === "number" && seconds >= log.clip.min_seconds && seconds < FOUND_BEST_S;
+  const old = fixes.length === 0 && savedBeforeLog(file, log);
   return (
     <div class="space-y-5">
       <div>
@@ -198,20 +203,17 @@ function Ready({ picked, log, problem, onSend, onPick }: {
           {megabytes(file.size).toFixed(1)} MB{seconds === undefined ? " · reading its length…" : seconds === null ? "" : ` · ${duration(seconds)}`}
         </p>
       </div>
-      <Behind log={log} />
-      {short && <Note tone="info" title="This one is short">You can try it, but three minutes or more is found far more often.</Note>}
-      {savedBeforeLog(file, log) && (
-        <Note tone="warn" title="This file may be too old">
+      {fixes.map((f) => <Note key={f} tone="warn" title="We can't check this file" role="status"><p>{f}</p></Note>)}
+      {old && !problem && (
+        <Note tone="warn" title="This file may be too old" role="status">
           <p>It was last saved on {day(file.lastModified / 1000)}. Sixty started logging on {day(log!.start_unix!)} and can't date anything older.</p>
         </Note>
       )}
-      {fixes.map((f) => <Note key={f} tone="warn" title="We can't check this file" role="status"><p>{f}</p></Note>)}
-      {problem && <ProblemNote problem={problem} />}
+      {problem && <ProblemNote problem={problem} onRetry={onSend} />}
       <div class="flex flex-wrap items-center gap-2">
-        <Button variant="primary" size="lg" disabled={seconds === undefined || fixes.length > 0} onClick={onSend}>Find out when</Button>
-        <FileButton onPick={onPick} accept={ACCEPT} variant="quiet">Choose another</FileButton>
+        <FileButton onPick={onPick} accept={ACCEPT} variant={fixes.length || old ? "primary" : "secondary"}>Choose another</FileButton>
+        {old && !problem && <Button variant="quiet" disabled={seconds === undefined} onClick={onSend}>Check it anyway</Button>}
       </div>
-      <p class="text-sm text-muted">We delete your recording after the check. The result gets its own page, which anyone with the link can open.</p>
     </div>
   );
 }

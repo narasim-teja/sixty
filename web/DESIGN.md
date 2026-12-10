@@ -151,7 +151,7 @@ Square cuts. Radius is 2px on controls and 4px on fields, notes and charts. Circ
 three.js, loaded on demand, in `src/screens/check/trunk/`.
 - **Rings are data.** Time runs outward. Height is the reading; each ring line is five seconds, or more on a long recording. The blue line along each cut is the same readings as a graph. Only the bark, cracks and grain are invented.
 - **The wedge is the recording.** Once picked it shows its own loudness, read on the visitor's device. Once found it shows its hum. In the example the trunk is the grid's log, on the same scale, so the two surfaces meet because the numbers do. For a visitor's recording the rings are its own hum too, and the words say so: the grid's readings never leave the server.
-- **Steps:** `empty` (the notch asks), `held` (the wedge hovers), `searching` (it tries the notch), `seated` (it drops, then gold spreads outward), `lost` (it stays out, dimmed).
+- **Steps:** `empty` (the notch asks), `held` (the wedge hovers while it is sent, or while something stops it from being sent), `searching` (it tries the notch), `seated` (it drops, then gold spreads outward), `lost` (it stays out, dimmed).
 - **By hand:** hover or touch reads a ring, drag turns the trunk, arrow keys move along the rings, and "Hear the rings" sounds whatever is under the needle.
 - **Never shown:** the live log, or the grid's frequency now: either would help someone forge hum. Nor the grid's readings for a visitor's recording, which would let someone check guessed hum. The trunk carries the public four-minute example, or the visitor's own hum.
 
