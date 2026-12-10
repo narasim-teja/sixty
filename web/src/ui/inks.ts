@@ -1,8 +1,5 @@
-/** Colours read from the theme's tokens, once, so what a canvas draws and the page never drift apart. */
-export interface Inks {
-  sheet: string; ink: string; ink2: string; muted: string; line: string; mountain: string;
-  blue: string; gold: string; goldDeep: string; goldSoft: string;
-}
+/** Colours read from the theme's tokens, once, so what the 3D scene draws and the page never drift apart. */
+export interface Inks { night: string; bone: string; blue: string; gold: string }
 
 /** A CSS colour (any syntax the browser knows, oklch included) as sRGB hex, which three.js can read. */
 function srgb(css: string, probe: CanvasRenderingContext2D): string {
@@ -13,16 +10,13 @@ function srgb(css: string, probe: CanvasRenderingContext2D): string {
   return `#${[r, g, b].map((c) => c!.toString(16).padStart(2, "0")).join("")}`;
 }
 
-export function readInks(el: Element = document.documentElement): Inks {
-  const css = getComputedStyle(el);
+export function readInks(): Inks {
+  const css = getComputedStyle(document.documentElement);
   const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
-  const v = (name: string) => {
+  const token = (name: string) => {
     const value = css.getPropertyValue(`--color-${name}`).trim();
     if (!value) throw new Error(`theme token --color-${name} is missing`);
     return srgb(value, probe);
   };
-  return {
-    sheet: v("bg"), ink: v("ink"), ink2: v("ink-2"), muted: v("muted"), line: v("line"), mountain: v("mountain"),
-    blue: v("blue"), gold: v("gold"), goldDeep: v("gold-deep"), goldSoft: v("gold-soft"),
-  };
+  return { night: token("bg"), bone: token("ink"), blue: token("grid"), gold: token("gold") };
 }

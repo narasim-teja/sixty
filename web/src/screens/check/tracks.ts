@@ -9,15 +9,34 @@ export function stepOf(clip: Clip): Step {
   return clip.status === "done" || clip.status === "failed" ? "lost" : "searching";
 }
 
-/** The example's stretch of the log: what the trunk shows until a recording is found in the rest of it. */
-export const demoTrack = (d: Demo): Track => ({ kind: "grid", values: d.log_mhz, startUnix: d.log_start_unix, seconds: d.log_mhz.length - 1 });
+/** A recording's hum, and the grid's over the same seconds. */
+export interface Match { grid: Track; hum: Track }
 
-/** The seconds of the log a recording was found in, and its own hum over them. Null while it isn't found. */
-export function matchOf(clip: Clip): { grid: Track; hum: Track } | null {
-  const trace = clip.answer?.trace;
-  if (!trace) return null;
-  const track = (kind: "grid" | "hum", values: (number | null)[]): Track => ({ kind, values, startUnix: trace.start_unix, seconds: values.length - 1 });
-  return { grid: track("grid", trace.grid_mhz), hum: track("hum", trace.clip_mhz) };
+const track = (kind: "grid" | "hum", startUnix: number, values: (number | null)[]): Track => ({ kind, values, startUnix, seconds: values.length - 1 });
+
+/** Where a recording was found. Null while it isn't. */
+export function matchOf(clip: Clip): Match | null {
+  const t = clip.answer?.trace;
+  return t ? { grid: track("grid", t.start_unix, t.grid_mhz), hum: track("hum", t.start_unix, t.clip_mhz) } : null;
+}
+
+/** The real recording the site shows, and the stretch of the log around it. */
+export interface Example extends Match {
+  /** The four minutes it was found in: what the trunk is until something else is found. */
+  log: Track;
+  startUnix: number;
+  fitMhz: number;
+  runnerUpMhz: number;
+}
+
+export function exampleOf(d: Demo): Example {
+  const first = d.start_unix + d.first_reading_s, at = first - d.log_start_unix;
+  return {
+    log: track("grid", d.log_start_unix, d.log_mhz),
+    grid: track("grid", first, d.log_mhz.slice(at, at + d.clip_mhz.length)),
+    hum: track("hum", first, d.clip_mhz),
+    startUnix: d.start_unix, fitMhz: d.fit_mhz, runnerUpMhz: d.runner_up_mhz,
+  };
 }
 
 /** A recording whose sound isn't known here: a wedge with no relief. */

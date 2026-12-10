@@ -5,11 +5,11 @@ import { Icon, type IconName } from "./Icon.tsx";
 export type Tone = "info" | "ok" | "warn" | "error" | "neutral";
 
 const tones: Record<Tone, { box: string; icon: string; name: IconName }> = {
-  info: { box: "bg-action-soft border-action-line", icon: "text-action", name: "info" },
-  ok: { box: "bg-match-soft border-match-line", icon: "text-match", name: "check" },
+  info: { box: "bg-link-soft border-link-line", icon: "text-link", name: "info" },
+  ok: { box: "bg-link-soft border-link-line", icon: "text-link", name: "check" },
   warn: { box: "bg-warn-soft border-warn-line", icon: "text-warn", name: "warn" },
-  error: { box: "bg-mismatch-soft border-mismatch-line", icon: "text-mismatch", name: "warn" },
-  neutral: { box: "bg-surface border-line", icon: "text-neutral", name: "info" },
+  error: { box: "bg-bad-soft border-bad-line", icon: "text-bad", name: "warn" },
+  neutral: { box: "bg-surface border-line", icon: "text-muted", name: "info" },
 };
 
 export function Note({ tone = "info", title, children, role }: {

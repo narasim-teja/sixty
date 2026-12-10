@@ -10,7 +10,7 @@ import { clock, clockRange, countdown, day } from "../../../format/time.ts";
 import { Button } from "../../../ui/Button.tsx";
 import { Icon } from "../../../ui/Icon.tsx";
 import { readInks } from "../../../ui/inks.ts";
-import { createNeedle, SPEED, type Needle } from "../wander.ts";
+import { createNeedle, PITCH, SPEED, STRETCH, type Needle } from "../wander.ts";
 import { Drawing } from "./Drawing.tsx";
 import type { Step } from "./motion.ts";
 import type { TrunkScene } from "./scene.ts";
@@ -50,8 +50,7 @@ export function Trunk({ grid, piece, step, fill = 1, inviting = false, notch, cl
       import("./scene.ts")
         .then(({ createTrunkScene }) => {
           if (!live) return;
-          const inks = readInks();
-          made = createTrunkScene(canvas.current!, { night: inks.ink, bone: inks.sheet, blue: inks.blue, gold: inks.gold }, reducedMotion());
+          made = createTrunkScene(canvas.current!, readInks(), reducedMotion());
           setScene(made);
         })
         .catch((error: unknown) => {
@@ -87,7 +86,7 @@ export function Trunk({ grid, piece, step, fill = 1, inviting = false, notch, cl
     const size = () => {
       const w = el.clientWidth, h = el.clientHeight, large = matchMedia(LARGE).matches;
       // Beside the words on a wide screen; filling its own box on a narrow one.
-      if (large) scene.resize(w, h, { x: 0.655, y: 0.555 }, Math.min(0.98, (w * 0.6) / h));
+      if (large) scene.resize(w, h, { x: 0.655, y: 0.555 }, Math.min(1, (w * 0.63) / h));
       else scene.resize(w, h, { x: 0.5, y: 0.49 }, Math.min(1.15, (w / h) * 1.04));
     };
     size();
@@ -165,14 +164,14 @@ export function Trunk({ grid, piece, step, fill = 1, inviting = false, notch, cl
     read.current({ on: "trunk", along: Math.min(1, Math.max(0, second / grid.seconds)) });
   };
 
-  const said = useMemo(() => describe(reading, grid, piece), [reading, grid, piece]);
+  const said = useMemo(() => describe(reading, grid, piece, step === "seated"), [reading, grid, piece, step]);
   return (
     <div class={cls}>
       <div
         ref={box} role="slider" tabIndex={0} aria-label="The rings of the grid's log"
         aria-valuemin={0} aria-valuemax={grid?.seconds ?? 0} aria-valuenow={Math.round((reading?.along ?? 0) * (grid?.seconds ?? 0))}
         aria-valuetext={`${said.big}, ${said.small}`}
-        class={`relative h-[max(20rem,50svh)] touch-pan-y select-none lg:absolute lg:inset-0 lg:h-auto focus-visible:outline-offset-[-6px] ${holding ? "cursor-grabbing" : "cursor-grab"}`}
+        class={`relative isolate h-[max(18rem,44svh)] touch-pan-y select-none lg:absolute lg:inset-0 lg:h-auto focus-visible:outline-offset-[-6px] ${holding ? "cursor-grabbing" : "cursor-grab"}`}
         onKeyDown={onKey}
         onBlur={() => read.current(null)}
         onPointerDown={(e) => {
@@ -186,17 +185,19 @@ export function Trunk({ grid, piece, step, fill = 1, inviting = false, notch, cl
         onPointerCancel={() => { release(); read.current(null); }}
         onPointerLeave={() => { if (!sweep.current) read.current(null); }}
       >
-        <canvas ref={canvas} aria-hidden="true" class={`size-full transition-opacity duration-700 ${scene ? "opacity-100" : "opacity-0"}`} />
-        {drawn && <Drawing grid={grid} piece={piece} step={step} />}
+        <canvas ref={canvas} aria-hidden="true" class={`relative -z-10 size-full mask-b-from-85% transition-opacity duration-700 ${scene ? "opacity-100" : "opacity-0"}`} />
+        {drawn && grid && <Drawing grid={grid} piece={piece} step={step} class="absolute inset-0 size-full p-6 lg:top-36 lg:left-auto lg:h-[calc(100%-11rem)] lg:w-3/5" />}
       </div>
       {notch && step === "empty" && scene && <div ref={tag} class="absolute top-0 left-0">{notch}</div>}
-      <div class="pointer-events-none flex min-h-16 items-start justify-between gap-4 px-4 sm:px-6 lg:absolute lg:top-16 lg:right-[max(0px,calc((100%-76rem)/2))] lg:flex-col lg:items-end lg:gap-1 lg:text-right">
+      <div class="pointer-events-none flex min-h-16 items-start justify-between gap-4 px-4 sm:px-6 lg:absolute lg:top-10 lg:right-[max(0px,calc((100%-80rem)/2))] lg:flex-col lg:items-end lg:gap-1 lg:text-right">
         <p aria-hidden="true" class="min-w-0">
-          <span class="num block text-lg font-semibold whitespace-nowrap text-ink sm:text-2xl">{said.big}</span>
+          <span class="num block text-lg whitespace-nowrap text-ink lg:text-2xl lg:font-light">{said.big}</span>
           <span class="num block text-sm text-ink-2">{said.small}</span>
         </p>
         {scene && grid && (
-          <Button variant="quiet" size="sm" aria-pressed={needle !== null} onClick={toggleSound} class="pointer-events-auto shrink-0 lg:-mr-2">
+          <Button
+            variant="quiet" size="sm" title={`The grid's hum, ${PITCH}× higher and its drift ${STRETCH}× wider, so it can be heard`}
+            aria-pressed={needle !== null} onClick={toggleSound} class="pointer-events-auto -mr-3 shrink-0">
             <Icon name="wave" size={16} />{needle ? "Sound off" : "Hear the rings"}
           </Button>
         )}
@@ -208,19 +209,19 @@ export function Trunk({ grid, piece, step, fill = 1, inviting = false, notch, cl
 interface Reading { on: "trunk" | "wedge"; along: number; sweeping?: boolean }
 
 /** What is under the needle, or with nothing under it, what the trunk is. */
-function describe(r: Reading | null, grid: Track | null, piece: Track | null): { big: string; small: string } {
-  if (r?.on === "wedge" && piece?.kind === "sound") {
+function describe(r: Reading | null, grid: Track | null, piece: Track | null, seated: boolean): { big: string; small: string } {
+  if (r?.on === "wedge" && piece && !seated) {
     return { big: countdown(r.along * piece.seconds), small: "into your recording" };
   }
   if (!grid || grid.startUnix === null) return { big: "", small: "" };
   if (!r) {
     return {
       big: clockRange(grid.startUnix, grid.startUnix + grid.seconds + 1),
-      small: piece?.kind === "hum" ? "The grid while this was recorded" : `The real grid on ${day(grid.startUnix)}`,
+      small: seated ? "The grid, as this was recorded" : `The real grid on ${day(grid.startUnix)}`,
     };
   }
   const { second, value } = valueAt(grid, r.along);
-  const yours = piece?.kind === "hum" ? valueAt(piece, r.along).value : null;
-  const its = value === null ? "No reading" : piece?.kind === "hum" ? `Grid ${hz(value)}` : hz(value);
+  const yours = seated && piece ? valueAt(piece, r.along).value : null;
+  const its = value === null ? "No reading" : seated ? `Grid ${hz(value)}` : hz(value);
   return { big: clock(grid.startUnix + second), small: yours === null ? its : `${its}, yours ${hz(yours)}` };
 }

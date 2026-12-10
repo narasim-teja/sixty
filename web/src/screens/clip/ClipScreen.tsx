@@ -6,40 +6,38 @@ import { clock, day, duration, moment, zoneName } from "../../format/time.ts";
 import { useMemo } from "preact/hooks";
 import { Facts } from "../../ui/Bits.tsx";
 import { LinkButton } from "../../ui/Button.tsx";
-import { panelClass } from "../../ui/Panel.tsx";
 import { ProblemNote } from "../../ui/ProblemNote.tsx";
 import { TraceChart } from "../../ui/TraceChart.tsx";
 import { loadDemo } from "../check/demo.ts";
 import { Outcome } from "../check/Outcome.tsx";
 import { Stage } from "../check/Stage.tsx";
-import { blank, demoTrack, matchOf, stepOf } from "../check/tracks.ts";
+import { blank, exampleOf, matchOf, stepOf } from "../check/tracks.ts";
 import { useClip } from "../check/useClip.ts";
 
-const Another = () => <p class="pl-3"><LinkButton href="/#try">Check another recording</LinkButton></p>;
+const Another = () => <p><LinkButton href="/">Check another recording</LinkButton></p>;
 
 export function ClipScreen({ id }: { id: string }) {
   const { clip, error } = useClip(id);
   const [example] = useResource(loadDemo);
   const match = useMemo(() => clip && matchOf(clip), [clip]);
-  const demo = useMemo(() => (example.status === "ready" ? demoTrack(example.value) : null), [example.status]);
+  const log = useMemo(() => (example.status === "ready" ? exampleOf(example.value).log : null), [example.status]);
   if (!clip && error !== null) {
     return <div class="mx-auto max-w-column space-y-6 px-4 py-16 sm:px-6"><ProblemNote problem={describe(error)} /><Another /></div>;
   }
   return (
     <>
       <Stage
-        level={1}
         title="When was it made?"
-        lead={<p>{clip ? `Uploaded ${moment(clip.created_unix)}.` : "Loading the check…"}</p>}
+        lead={clip ? `Uploaded ${moment(clip.created_unix)}.` : "Loading the check…"}
         // Nothing until the check has loaded, so an answer's rings are the first ones seen.
-        grid={match?.grid ?? (clip && demo)}
+        grid={match?.grid ?? (clip && log)}
         piece={match?.hum ?? (clip && blank)}
         step={clip ? stepOf(clip) : "empty"}
       >
         {clip && (
           <div class="space-y-5">
             {error !== null && <ProblemNote problem={describe(error)} />}
-            <Outcome clip={clip} level={2}><Another /></Outcome>
+            <Outcome clip={clip}><Another /></Outcome>
           </div>
         )}
       </Stage>
@@ -50,7 +48,7 @@ export function ClipScreen({ id }: { id: string }) {
 
 function Evidence({ clip, a }: { clip: Clip; a: Answer }) {
   return (
-    <div class="mx-auto max-w-column space-y-14 px-4 py-16 sm:px-6 sm:py-20">
+    <div class="mx-auto max-w-column space-y-16 px-4 py-16 sm:px-6 sm:py-20">
       {a.trace && <Match trace={a.trace} />}
       {a.verdict === "not_found" && a.searched && (
         <section class="space-y-3 text-ink-2">
@@ -73,11 +71,11 @@ function Match({ trace }: { trace: NonNullable<Answer["trace"]> }) {
         <h2 class="type-heading">The same rings, as a graph</h2>
         <p class="text-ink-2">The closer the two lines run together, the better the match.</p>
       </figcaption>
-      <div class={panelClass("framed", "chart")}>
+      <div class="rounded-md border border-line px-2 pt-3 pb-1 sm:px-4">
         <TraceChart label="The recording's hum over the grid's" points={line(trace.grid_mhz)} clip={line(trace.clip_mhz)} />
       </div>
-      <ul class="spec flex flex-wrap gap-x-6 gap-y-1 text-micro text-ink-2">
-        <li class="flex items-center gap-2"><span aria-hidden="true" class="h-1.5 w-6 bg-blue/40" />The grid</li>
+      <ul class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-2">
+        <li class="flex items-center gap-2"><span aria-hidden="true" class="h-1.5 w-6 bg-grid" />The grid</li>
         <li class="flex items-center gap-2"><span aria-hidden="true" class="h-0.5 w-6 bg-ink" />Your recording</li>
       </ul>
     </figure>

@@ -1,22 +1,21 @@
 /**
- * Check a recording, start to finish, on one stage: pick or drop a file and it becomes the trunk's
- * missing wedge, ridged with its own sound; it is sent, tried against the log, and drops into place if
+ * The first viewport, and the whole check: the claim, and the trunk it is about. Pick or drop a file and it
+ * becomes the trunk's missing wedge, ridged with its own sound; it is sent, tried against the log, and drops into place if
  * it is found. What the API would refuse is said here first; the API stays the authority.
  */
+import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { uploadClip, type Clip, type Log, type Window } from "../../api.ts";
 import { describe, type Problem } from "../../app/problems.ts";
-import { useResource } from "../../app/useResource.ts";
-import { day, duration } from "../../format/time.ts";
+import { clock, day, duration, zoneName } from "../../format/time.ts";
 import { Button, FileButton, LinkButton } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Note } from "../../ui/Note.tsx";
 import { ProblemNote } from "../../ui/ProblemNote.tsx";
-import { loadDemo } from "../check/demo.ts";
 import { probeDuration, readLoudness } from "../check/media.ts";
-import { Outcome } from "../check/Outcome.tsx";
+import { Found, Outcome } from "../check/Outcome.tsx";
 import { Stage } from "../check/Stage.tsx";
-import { blank, demoTrack, matchOf, stepOf } from "../check/tracks.ts";
+import { blank, matchOf, stepOf, type Example } from "../check/tracks.ts";
 import type { Track } from "../check/trunk/track.ts";
 import { useClip } from "../check/useClip.ts";
 import { savedBeforeLog, windowFor } from "../check/window.ts";
@@ -34,25 +33,34 @@ interface Picked {
   sound: Track | null;
 }
 
-export function TryIt({ log }: { log: Log | null }) {
-  const [example] = useResource(loadDemo);
-  const demo = useMemo(() => (example.status === "ready" ? demoTrack(example.value) : null), [example.status]);
+/** How long the example tries the notch before it fits: about as long as a real check. */
+const EXAMPLE_SEARCH_MS = 2600;
+
+export function Check({ log, example }: { log: Log | null; example: Example | null }) {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [over, setOver] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [sent, setSent] = useState<Clip | null>(null);
+  const [showing, setShowing] = useState<"searching" | "seated" | null>(null);
   const abort = useRef<AbortController | null>(null);
   const latest = useRef<File | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
 
   const { clip, error } = useClip(sent?.id ?? null, sent);
+  useEffect(() => {
+    if (showing !== "searching") return;
+    const timer = setTimeout(() => setShowing("seated"), EXAMPLE_SEARCH_MS);
+    return () => clearTimeout(timer);
+  }, [showing]);
+
   const match = useMemo(() => clip && matchOf(clip), [clip]);
   const busy = progress !== null || (clip !== null && stepOf(clip) === "searching");
 
   const pick = (file: File | undefined) => {
     if (!file || busy) return;
     latest.current = file;
+    setShowing(null);
     setProblem(null);
     setSent(null);
     setPicked({ file, seconds: undefined, sound: null });
@@ -67,6 +75,7 @@ export function TryIt({ log }: { log: Log | null }) {
   };
   const again = () => {
     latest.current = null;
+    setShowing(null);
     setPicked(null);
     setSent(null);
     setProblem(null);
@@ -88,25 +97,29 @@ export function TryIt({ log }: { log: Log | null }) {
   return (
     <Stage
       id="try"
-      title="Check a recording"
-      lead={<p>Free, no account. It works for recordings made in the eastern US and Canada.</p>}
-      grid={match?.grid ?? demo}
-      piece={match?.hum ?? picked?.sound ?? (picked && blank)}
-      step={clip ? stepOf(clip) : picked ? "held" : "empty"}
+      title={"Your audio has a clock in\u00a0it."}
+      grid={(showing === "seated" ? example?.grid : match?.grid) ?? example?.log ?? null}
+      piece={showing ? example!.hum : match?.hum ?? picked?.sound ?? (picked && blank)}
+      step={showing ?? (clip ? stepOf(clip) : picked ? "held" : "empty")}
       fill={progress ?? 1}
       inviting={over}
       onFile={{ over: setOver, drop: pick }}
       notch={
-        <label for="recording" class="spec block w-28 cursor-pointer py-3 text-center text-micro text-ink sm:w-44">
+        <label for="recording" class="block w-20 cursor-pointer py-3 text-center text-xs leading-tight font-semibold text-ink lg:w-40 lg:text-sm">
           <Icon name="upload" size={20} class="mx-auto mb-1" />{over ? "Let go" : "Yours goes here"}
         </label>
       }
     >
-      {clip ? (
+      {showing ? (
+        <ExampleWords example={example!} found={showing === "seated"}>
+          <FileButton onPick={pick} accept={ACCEPT} variant="primary">Check your own</FileButton>
+          <Button variant="quiet" onClick={again}>Close</Button>
+        </ExampleWords>
+      ) : clip ? (
         <div class="space-y-5">
           {error !== null && <ProblemNote problem={describe(error)} />}
           <Outcome clip={clip} arriving>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-3 pl-3">
+            <div class="flex flex-wrap items-center gap-2">
               <Button onClick={again}>Check another</Button>
               {clip.answer && clip.answer.verdict !== "rejected" && <LinkButton href={`/c/${clip.id}`} variant="quiet">{match ? "See the match" : "See what was searched"}</LinkButton>}
             </div>
@@ -118,12 +131,37 @@ export function TryIt({ log }: { log: Log | null }) {
         <Ready picked={picked} log={log} problem={problem} onSend={send} onPick={pick} />
       ) : (
         <div class="space-y-5">
-          <FileButton id="recording" onPick={pick} accept={ACCEPT} variant="primary" size="lg" class="ml-4">Choose a recording</FileButton>
-          <p class="text-ink-2"><span class="pointer-coarse:hidden">Or drop it anywhere here. </span>Audio or video, three minutes or more, made near something plugged in.</p>
+          <p class="text-ink-2 sm:text-lg">Anything recorded near a plug catches the power grid's hum, and the hum never repeats. Sixty logs it every second, so it can tell when your recording was made.</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <FileButton id="recording" onPick={pick} accept={ACCEPT} variant="primary" size="lg">Check a recording</FileButton>
+            {example && <Button variant="quiet" size="lg" onClick={() => setShowing("searching")}>Watch an example</Button>}
+          </div>
+          <p class="text-sm text-muted">Free, no account. Audio or video from the eastern US or Canada, three minutes or more, made near something plugged in.</p>
           <Behind log={log} />
         </div>
       )}
     </Stage>
+  );
+}
+
+/** The site's own example: a real recording, and how much better it fits its place than any other. */
+function ExampleWords({ example, found, children }: { example: Example; found: boolean; children: ComponentChildren }) {
+  const { startUnix, fitMhz, runnerUpMhz } = example;
+  if (!found) {
+    return (
+      <div class="space-y-2">
+        <h2 class="type-heading">Trying it against the log</h2>
+        <p class="text-ink-2">This wedge is a real phone recording. Each ring is its hum, five seconds at a time.</p>
+      </div>
+    );
+  }
+  return (
+    <div class="animate-enter space-y-5 motion-safe:[animation-delay:1500ms]">
+      <Found time={clock(startUnix)} rest={`${zoneName(startUnix)} on ${day(startUnix)}, our example recording`}>
+        <p class="text-ink-2">Here its hum is {fitMhz.toFixed(1)} thousandths of a hertz from the grid's. At the next best place it is {runnerUpMhz.toFixed(1)}.</p>
+      </Found>
+      <div class="flex flex-wrap items-center gap-2">{children}</div>
+    </div>
   );
 }
 
@@ -145,7 +183,7 @@ function Ready({ picked, log, problem, onSend, onPick }: {
   return (
     <div class="space-y-5">
       <div>
-        <h3 class="type-subheading truncate">{file.name}</h3>
+        <h2 class="type-subheading truncate">{file.name}</h2>
         <p class="num text-sm text-ink-2">
           {megabytes(file.size).toFixed(1)} MB{seconds === undefined ? " · reading its length…" : seconds === null ? "" : ` · ${duration(seconds)}`}
         </p>
@@ -159,7 +197,7 @@ function Ready({ picked, log, problem, onSend, onPick }: {
       )}
       {fixes.map((f) => <Note key={f} tone="warn" title="One thing to fix first" role="status"><p>{f}</p></Note>)}
       {problem && <ProblemNote problem={problem} />}
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-3 pl-4">
+      <div class="flex flex-wrap items-center gap-2">
         <Button variant="primary" size="lg" disabled={seconds === undefined || fixes.length > 0} onClick={onSend}>Find out when</Button>
         <FileButton onPick={onPick} accept={ACCEPT} variant="quiet">Choose another</FileButton>
       </div>
@@ -172,11 +210,11 @@ function Sending({ file, progress, onCancel }: { file: File; progress: number; o
   return (
     <div class="space-y-4">
       <div role="status">
-        <h3 class="type-subheading">{progress < 1 ? "Sending your recording" : "Sent, starting the check…"}</h3>
+        <h2 class="type-subheading">{progress < 1 ? "Sending your recording" : "Sent, starting the check…"}</h2>
         <p class="truncate text-sm text-ink-2">{file.name}</p>
       </div>
-      <p aria-hidden="true" class="num type-title">{Math.round(progress * 100)}%</p>
-      {progress < 1 && <Button variant="quiet" size="sm" class="-ml-1" onClick={onCancel}>Cancel</Button>}
+      <p aria-hidden="true" class="type-figure">{Math.round(progress * 100)}%</p>
+      {progress < 1 && <Button variant="quiet" size="sm" class="-ml-3" onClick={onCancel}>Cancel</Button>}
     </div>
   );
 }

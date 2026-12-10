@@ -41,15 +41,15 @@ export function CopyField({ label, value, hint, multiline = false, onCopy, empha
   };
 
   const fieldClass =
-    "mono w-full min-w-0 rounded-md border border-line-strong bg-white px-3 py-2.5 text-sm text-ink " +
-    "focus-visible:border-action focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-action-soft";
+    "mono w-full min-w-0 rounded-md border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink " +
+    "focus-visible:border-link focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-link-soft";
 
   return (
     <div class="space-y-1.5">
       <div class="flex items-baseline justify-between gap-3">
         <label for={id} class="font-semibold text-ink">
           {label}
-          {emphasis === "required" && <span class="ml-2 text-sm font-semibold text-hum-ink">required</span>}
+          {emphasis === "required" && <span class="ml-2 text-sm font-semibold text-link">required</span>}
         </label>
         <span aria-live="polite" class="text-sm text-muted">
           {state === "copied" ? "Copied" : state === "select" ? "Selected: copy it from your keyboard" : ""}

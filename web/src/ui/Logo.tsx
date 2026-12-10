@@ -1,18 +1,12 @@
-/**
- * The mark: a gold-foil packet leaning at the fold angle, one fold of hum creased across it, then the
- * name in the sheet's italic caps. Decorative; the link around it is labelled.
- */
-export function Logo({ sub = true }: { sub?: boolean }) {
+/** The mark: a trunk's rings with a gold wedge where a clock's hand would be, and the name. Decorative; the link around it is labelled. */
+export function Logo() {
   return (
-    <span class="inline-flex items-center gap-3" aria-hidden="true">
-      <svg width="34" height="26" viewBox="0 0 34 26" class="shrink-0">
-        <path d="M9 1h24l-8 24H1z" class="fill-gold stroke-gold-deep" stroke-width="1" />
-        <path d="M7.5 15.5 11 8.5l3 9 3.5-9 3 9 3.5-7" fill="none" class="stroke-ink" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+    <span class="inline-flex items-center gap-2.5" aria-hidden="true">
+      <svg width="28" height="28" viewBox="-16 -16 32 32" class="shrink-0" fill="none">
+        {[4, 9, 14].map((r) => <circle key={r} r={r} class="stroke-ink" stroke-width="2.4" />)}
+        <path d="M0 0 5.5-17 17-5.5Z" class="fill-gold stroke-bg" stroke-width="2.5" stroke-linejoin="round" />
       </svg>
-      <span class="flex flex-col leading-none">
-        <span class="text-xl font-bold tracking-[0.02em] text-ink uppercase italic">Sixty</span>
-        {sub && <span class="spec mt-1 hidden text-nano text-muted sm:block">Dated by the grid</span>}
-      </span>
+      <span class="text-xl leading-none font-extrabold tracking-[-0.02em] text-ink [font-variation-settings:'FLAR'_100,'VOLM'_100]">Sixty</span>
     </span>
   );
 }

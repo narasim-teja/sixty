@@ -7,15 +7,13 @@ import { Icon } from "../../ui/Icon.tsx";
 import { Note } from "../../ui/Note.tsx";
 import { odds, rejected, sentence } from "./answers.ts";
 
-export function Outcome({ clip, level = 3, arriving = false, children }: {
+export function Outcome({ clip, arriving = false, children }: {
   clip: Clip;
-  level?: 2 | 3;
   /** The answer has just come: hold the words until the wedge is in. */
   arriving?: boolean;
   /** Where to go next, once it is over. */
   children: ComponentChildren;
 }) {
-  const Heading = `h${level}` as const;
   if (clip.status === "failed") {
     return (
       <div class="space-y-6">
@@ -30,7 +28,7 @@ export function Outcome({ clip, level = 3, arriving = false, children }: {
     return (
       <div class="space-y-5" aria-busy="true">
         <div class="space-y-2">
-          <Heading class="type-heading">{waiting ? "Waiting for the grid log" : "Listening for the grid's hum"}</Heading>
+          <h2 class="type-heading">{waiting ? "Waiting for the grid log" : "Listening for the grid's hum"}</h2>
           <p class="text-ink-2">
             {waiting
               ? "Your recording isn't in the log so far. If you made it just now, its minutes are still on their way, and Sixty looks again in a few minutes. You can close this page and come back to its link."
@@ -43,19 +41,19 @@ export function Outcome({ clip, level = 3, arriving = false, children }: {
   }
   return (
     <div class={`space-y-5 ${arriving ? "animate-enter motion-safe:[animation-delay:1500ms]" : ""}`}>
-      <Words a={a} Heading={Heading} />
+      <Words a={a} />
       {a.verdict === "found" && <Link clip={clip} />}
       {children}
     </div>
   );
 }
 
-function Words({ a, Heading }: { a: Answer; Heading: "h2" | "h3" }) {
+function Words({ a }: { a: Answer }) {
   if (a.verdict === "rejected") {
     const r = rejected(a);
     return (
       <div class="space-y-2">
-        <Heading class="type-heading">{r.title}</Heading>
+        <h2 class="type-heading">{r.title}</h2>
         <p class="text-ink-2">{r.body}</p>
         {a.detail && <p class="text-sm text-muted">Details: {a.detail}</p>}
       </div>
@@ -65,30 +63,40 @@ function Words({ a, Heading }: { a: Answer; Heading: "h2" | "h3" }) {
     return (
       <div class="space-y-3">
         <Tag found={false} />
-        <Heading class="type-subheading">{sentence(a)}</Heading>
-        <p class="text-ink-2">Nothing is wrong with the recording. Three minutes or more, close to something plugged in, is found far more often.</p>
+        <h2 class="type-subheading">{sentence(a)}</h2>
+        <p class="text-ink-2">This doesn't mean anything is wrong with the recording. Three minutes or more, close to something plugged in, is found far more often.</p>
       </div>
     );
   }
+  const start = a.start_unix, give = a.uncertainty_s ?? 0;
+  // To the second, the time only lacks its day; looser than that, the sentence says the range.
+  return (
+    <Found time={clock(start)} rest={give <= 1 ? `${zoneName(start)} on ${day(start)}${give ? ", give or take a second" : ""}` : sentence(a)}>
+      {a.chance_of_coincidence !== null && (
+        <p class="text-ink-2">The chance that it's a coincidence is <strong class="num whitespace-nowrap text-ink">{odds(a.chance_of_coincidence)}</strong>.</p>
+      )}
+    </Found>
+  );
+}
+
+/** The time, large, and the rest of the sentence. */
+export function Found({ time, rest, children }: { time: string; rest: string; children: ComponentChildren }) {
   return (
     <div class="space-y-3">
       <Tag found />
-      <Heading class="space-y-2">
-        <span class="type-title num block">{clock(a.start_unix)}</span>
-        {/* To the second, the time above only lacks its day; looser than that, the sentence says the range. */}
-        <span class="type-subheading block">{(a.uncertainty_s ?? 0) <= 1 ? `${zoneName(a.start_unix)} on ${day(a.start_unix)}${a.uncertainty_s ? ", give or take a second" : ""}` : sentence(a)}</span>
-      </Heading>
-      {a.chance_of_coincidence !== null && (
-        <p class="text-ink-2">The chance that it's a coincidence is <strong class="num text-ink">{odds(a.chance_of_coincidence)}</strong>.</p>
-      )}
+      <h2 class="space-y-1.5">
+        <span class="type-figure block">{time}</span>
+        <span class="type-subheading block">{rest}</span>
+      </h2>
+      {children}
     </div>
   );
 }
 
 function Tag({ found }: { found: boolean }) {
   return (
-    <p class={`ml-2 inline-flex lean items-center border px-3 py-1 ${found ? "border-gold-deep bg-gold text-night" : "border-neutral-line bg-neutral-soft text-neutral"}`}>
-      <span class="lean-back spec inline-flex items-center gap-1.5 font-semibold"><Icon name={found ? "check" : "question"} size={18} />{found ? "Found" : "Can't tell"}</span>
+    <p class={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-sm font-semibold ${found ? "bg-gold text-on-gold" : "bg-surface-2 text-ink-2"}`}>
+      <Icon name={found ? "check" : "question"} size={18} />{found ? "Found" : "Can't tell"}
     </p>
   );
 }

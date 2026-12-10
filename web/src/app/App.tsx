@@ -24,7 +24,7 @@ function Screen({ route }: { route: Route }) {
     case "missing": return (
       <div class="mx-auto max-w-column space-y-4 px-4 py-16 sm:px-6">
         <h1 class="type-title">There's nothing at this address</h1>
-        <p class="text-ink-2">Check that the link is complete, or <a href="/#try">check a recording</a>.</p>
+        <p class="text-ink-2">Check that the link is complete, or <a href="/">check a recording</a>.</p>
       </div>
     );
   }
@@ -37,26 +37,26 @@ export function App() {
 
   return (
     <div class="flex min-h-dvh flex-col" onClick={onLinkClick}>
-      <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-sm focus:bg-ink focus:px-4 focus:py-2 focus:text-white">
+      <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-sm focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">
         Skip to content
       </a>
-      <header class="relative z-20 border-b border-line bg-bg/90 backdrop-blur-sm">
-        <div class="mx-auto flex max-w-wide items-center gap-3 px-4 py-2.5 sm:gap-5 sm:px-6">
-          <a href="/" class="inline-flex min-h-11 items-center text-ink no-underline" aria-label="Sixty, home"><Logo /></a>
-          <nav aria-label="Main" class="ml-auto flex items-center gap-3">
+      <header class="relative z-20">
+        <div class="mx-auto flex max-w-wide items-center px-4 py-2.5 sm:px-6">
+          <a href="/" class="inline-flex min-h-11 items-center no-underline" aria-label="Sixty, home"><Logo /></a>
+          <nav aria-label="Main" class="ml-auto flex items-center gap-1 sm:gap-3">
             <a
               href="/docs"
               aria-current={route.name === "docs" ? "page" : undefined}
-              class="spec inline-flex min-h-11 items-center px-2 text-ink-2 no-underline transition-colors duration-150 hover:text-blue-deep aria-[current=page]:text-blue-deep aria-[current=page]:shadow-[inset_0_-2px_0_var(--color-blue)] sm:px-3"
+              class="inline-flex min-h-11 items-center px-2 text-sm text-ink-2 no-underline transition-colors duration-150 hover:text-ink aria-[current=page]:text-ink aria-[current=page]:underline aria-[current=page]:decoration-gold aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
             >
               How it works
             </a>
-            <span class="hidden sm:block"><LinkButton href="/#try" size="sm">Check a recording</LinkButton></span>
+            {route.name !== "home" && <LinkButton href="/" size="sm">Check a recording</LinkButton>}
           </nav>
         </div>
       </header>
       <main id="main" class="flex-1"><Screen route={route} /></main>
-      <footer class="border-t border-line bg-surface text-sm">
+      <footer class="border-t border-line text-sm">
         <div class="mx-auto flex max-w-wide flex-wrap items-end justify-between gap-6 px-4 py-10 sm:px-6">
           <div class="space-y-3">
             <Logo />

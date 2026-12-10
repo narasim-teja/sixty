@@ -3,7 +3,6 @@ import type { ComponentChildren } from "preact";
 import { getLog } from "../../api.ts";
 import { useResource } from "../../app/useResource.ts";
 import { clock, day, duration, zoneName } from "../../format/time.ts";
-import { FoldRule } from "../../ui/FoldRule.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 
 const SECTIONS = [["how", "How it works"], ["sure", "How sure is it?"], ["limits", "Limits"], ["privacy", "Your recording"]] as const;
@@ -17,7 +16,7 @@ export function DocsScreen() {
       <h1 class="type-title text-ink">How it works</h1>
       <nav aria-label="On this page" class="mt-6">
         <ul class="flex flex-wrap gap-x-5 gap-y-1">
-          {SECTIONS.slice(1).map(([id, label]) => <li key={id}><a href={`/docs#${id}`} class="spec inline-flex min-h-11 items-center text-blue-deep">{label}</a></li>)}
+          {SECTIONS.slice(1).map(([id, label]) => <li key={id}><a href={`/docs#${id}`} class="inline-flex min-h-11 items-center text-sm text-link">{label}</a></li>)}
         </ul>
       </nav>
 
@@ -70,8 +69,7 @@ export function DocsScreen() {
 function Section({ id, title, children }: { id: string; title: string; children: ComponentChildren }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} class="mt-14 scroll-mt-8">
-      <FoldRule at="22%" />
-      <h2 id={`${id}-title`} class="type-heading mt-8 text-ink">{title}</h2>
+      <h2 id={`${id}-title`} class="type-heading border-t border-line pt-8 text-ink">{title}</h2>
       <div class="mt-4 space-y-4 text-ink-2">{children}</div>
     </section>
   );
@@ -80,7 +78,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 function Item({ lead, children }: { lead: string; children: ComponentChildren }) {
   return (
     <li class="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3">
-      <Icon name="wave" size={18} class="mt-1 text-blue" />
+      <Icon name="wave" size={18} class="mt-1 text-link" />
       <p><strong class="font-semibold text-ink">{lead}</strong> {children}</p>
     </li>
   );

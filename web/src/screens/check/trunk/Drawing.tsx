@@ -1,16 +1,25 @@
-/** The trunk drawn flat, for a browser without WebGL: the same rings, the same notch, the same wedge. */
+/**
+ * The trunk drawn flat: the same rings, the same notch, the same wedge. It stands in where there is no
+ * WebGL, and explains the steps on the home page.
+ */
 import type { Step } from "./motion.ts";
 import { GAP, INNER, OUTER } from "./shape.ts";
 import { reliefOf, spanOf, type Track } from "./track.ts";
 
-const R = 100, RINGS = 46;
+const R = 110, RINGS = 15;
 
-export function Drawing({ grid, piece, step }: { grid: Track | null; piece: Track | null; step: Step }) {
-  if (!grid) return null;
+export function Drawing({ grid, piece, step, trunk = true, class: cls }: {
+  grid: Track;
+  piece: Track | null;
+  step: Step;
+  /** False draws the wedge alone. */
+  trunk?: boolean;
+  class: string;
+}) {
   const out = step === "seated" ? 0 : 26;
   return (
-    <svg viewBox="-130 -130 260 290" aria-hidden="true" class="absolute inset-0 size-full p-6 lg:left-auto lg:w-2/3">
-      <Rings track={grid} span={spanOf(grid.values)} from={GAP} to={2 * Math.PI - GAP} ink="stroke-blue-deep" />
+    <svg viewBox="-104 -104 208 224" aria-hidden="true" class={cls}>
+      {trunk && <Rings track={grid} span={spanOf(grid.values)} from={GAP} to={2 * Math.PI - GAP} ink="stroke-grid" />}
       {piece && (
         <g transform={`translate(0 ${out})`}>
           <Rings track={piece} span={spanOf((piece.kind === "hum" ? grid : piece).values)} from={-GAP} to={GAP} ink={step === "seated" ? "stroke-gold" : "stroke-ink"} />
@@ -29,7 +38,7 @@ function Rings({ track, span, from, to, ink }: { track: Track; span: ReturnType<
         const along = i / (RINGS - 1), r = R * (INNER + along * (OUTER - INNER));
         const at = (a: number) => `${(Math.sin(a) * r).toFixed(2)} ${(Math.cos(a) * r).toFixed(2)}`;
         const level = levels[Math.round(along * (levels.length - 1))] ?? 0;
-        return <path key={i} d={`M${at(from)}A${r} ${r} 0 ${to - from > Math.PI ? 1 : 0} 0 ${at(to)}`} stroke-width={(0.9 + level * 0.65).toFixed(2)} />;
+        return <path key={i} d={`M${at(from)}A${r} ${r} 0 ${to - from > Math.PI ? 1 : 0} 0 ${at(to)}`} stroke-width={(3 + level * 2.2).toFixed(2)} />;
       })}
     </g>
   );

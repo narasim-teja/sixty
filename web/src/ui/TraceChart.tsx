@@ -61,7 +61,7 @@ export function TraceChart({ points, clip, height: fixedHeight, label }: {
                 </text>
               </g>
             ))}
-            {path(points).map((d) => <path key={d} d={d} fill="none" class="stroke-hum" stroke-width="5" stroke-opacity="0.4" stroke-linejoin="round" stroke-linecap="round" />)}
+            {path(points).map((d) => <path key={d} d={d} fill="none" class="stroke-grid" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />)}
             {path(clip).map((d) => <path key={d} d={d} fill="none" class="stroke-ink" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />)}
             <text x={pad.left} y={height - 6} class="fill-muted text-[12px] num">{clock(t0)}</text>
             <text x={pad.left + w} y={height - 6} text-anchor="end" class="fill-muted text-[12px] num">{clock(t1)}</text>

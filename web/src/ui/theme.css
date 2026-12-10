@@ -1,177 +1,95 @@
 /*
- * Sixty's world: a Miura-fold sheet (see DESIGN.md). Tailwind's palette is off;
- * these tokens are the only colours.
+ * Sixty's world: a cut trunk in a dark room (see DESIGN.md). Tailwind's palette is off; these tokens
+ * are the only colours.
  *
- * - Matte sheet white and ink black carry everything. Crease lines: valley blue (the grid's trace,
- *   links, the active state) and mountain gray (structure).
- * - Gold is the answer: a locked match, and the one main action on a screen. Foil is never
- *   text; labels in its voice use gold-ink.
- * - Geometry is the 60-degree parallelogram (lean: skewX(-30deg)): buttons, tags and panels lean; nothing is a pill.
- * - Chakra Petch carries display and prose; Martian Mono carries ids, readings and spec labels.
+ * - Night carries everything; bone, the colour of the lit wood, says it.
+ * - Blue is the grid: its rings, its line in a chart. Its light step (`link`) is for what can be followed.
+ * - Gold is the answer, and the one main action on a screen. It is a surface, never text.
+ * - One family, Commissioner. Titles use its flared, full-volume cut, as if chiselled; text is plain.
  *
- * Contrast on sheet white: ink 18:1, ink-2 10:1, muted 5.9:1, blue 5.3:1, blue-deep 8:1.
+ * Contrast on night: ink 18:1, ink-2 11:1, muted 6.5:1, link 9.5:1. On gold, on-gold is 9:1.
  */
 @import "tailwindcss";
 
-/* static: every token is emitted, so scripts (the sheet's print, three.js) can read any of them. */
+/* static: every token is emitted, so the 3D scene can read the ones it draws with. */
 @theme static {
   --color-*: initial;
-  --color-white: oklch(1 0 0);
-  --color-bg: oklch(0.973 0.002 100);
-  --color-surface: oklch(0.955 0.003 100);
-  --color-surface-2: oklch(0.925 0.004 100);
-  --color-line: oklch(0.885 0.005 100);
-  --color-line-strong: oklch(0.72 0.007 100);
+  --color-bg: oklch(0.16 0.004 260);
+  --color-surface: oklch(0.205 0.005 260);
+  --color-surface-2: oklch(0.25 0.006 260);
+  --color-line: oklch(0.28 0.006 260);
+  --color-line-strong: oklch(0.45 0.008 260);
 
-  --color-ink: oklch(0.16 0.004 260);
-  --color-ink-2: oklch(0.34 0.008 260);
-  --color-muted: oklch(0.5 0.01 260);
+  --color-ink: oklch(0.973 0.002 100);
+  --color-ink-2: oklch(0.81 0.005 100);
+  --color-muted: oklch(0.66 0.006 100);
 
-  /* Crease lines. */
-  --color-mountain: oklch(0.72 0.007 100);
-  --color-valley: oklch(0.9 0.04 245);
-  --color-blue: oklch(0.52 0.15 262);
-  --color-blue-deep: oklch(0.42 0.15 264);
-  --color-blue-soft: oklch(0.945 0.025 245);
+  --color-grid: oklch(0.52 0.15 262);
+  --color-link: oklch(0.8 0.09 256);
+  --color-link-soft: oklch(0.27 0.045 262);
+  --color-link-line: oklch(0.42 0.08 262);
 
-  /* Gold foil: the answer and the main action. */
   --color-gold: oklch(0.77 0.13 88);
-  --color-gold-hover: oklch(0.81 0.13 90);
-  --color-gold-press: oklch(0.72 0.13 85);
-  --color-gold-deep: oklch(0.62 0.12 80);
-  --color-gold-soft: oklch(0.95 0.04 92);
-  /* Gold you can read: labels that speak for a locked match (6.4:1 on sheet white). */
-  --color-gold-ink: oklch(0.47 0.095 75);
+  --color-gold-hover: oklch(0.82 0.13 90);
+  --color-gold-press: oklch(0.71 0.13 85);
+  --color-on-gold: oklch(0.16 0.004 260);
 
-  /* Roles the screens name. */
-  --color-action: oklch(0.16 0.004 260);
-  --color-action-hover: oklch(0.3 0.008 260);
-  --color-action-press: oklch(0.1 0.004 260);
-  --color-action-soft: oklch(0.945 0.025 245);
-  --color-action-line: oklch(0.8 0.06 250);
+  /* Failure leaves the palette, in red; a warning leans to amber; "can't tell" stays gray. */
+  --color-bad: oklch(0.76 0.13 27);
+  --color-bad-soft: oklch(0.25 0.05 27);
+  --color-bad-line: oklch(0.42 0.1 27);
+  --color-warn: oklch(0.82 0.11 82);
+  --color-warn-soft: oklch(0.25 0.035 80);
+  --color-warn-line: oklch(0.42 0.07 80);
 
-  /* The hum is drawn in valley blue, the grid's own crease. */
-  --color-hum: oklch(0.52 0.15 262);
-  --color-hum-ink: oklch(0.42 0.15 264);
-  --color-hum-soft: oklch(0.945 0.025 245);
-  --color-hum-glow: oklch(0.52 0.15 262 / 0.2);
+  --font-sans: "Commissioner Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  --color-night: oklch(0.16 0.004 260);
-  --color-night-2: oklch(0.24 0.008 260);
-  --color-on-night: oklch(0.973 0.002 100);
-  --color-on-night-2: oklch(0.8 0.006 100);
-
-  /* A match is the grid's own crease colour; only failure leaves the palette, in red. */
-  --color-match: oklch(0.42 0.15 264);
-  --color-match-soft: oklch(0.945 0.025 245);
-  --color-match-line: oklch(0.8 0.06 250);
-  --color-mismatch: oklch(0.53 0.18 27);
-  --color-mismatch-soft: oklch(0.955 0.025 27);
-  --color-mismatch-line: oklch(0.86 0.06 27);
-  --color-neutral: oklch(0.47 0.02 260);
-  --color-neutral-soft: oklch(0.945 0.004 260);
-  --color-neutral-line: oklch(0.86 0.008 260);
-  --color-warn: oklch(0.5 0.11 70);
-  --color-warn-soft: oklch(0.955 0.045 90);
-  --color-warn-line: oklch(0.85 0.08 85);
-
-  --font-sans: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Martian Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
-
-  /* Fixed rem steps for the product screens (ratio about 1.2); `display` is the one fluid size. */
-  /* Spec-label steps: ids, units and statuses in Martian Mono, set small and tracked. */
-  --text-nano: 0.625rem;
-  --text-nano--line-height: 1.5;
-  --text-micro: 0.6875rem;
-  --text-micro--line-height: 1.5;
+  /* Fixed steps (ratio about 1.2); the two title roles below are the fluid sizes. */
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.45;
-  --text-code: 0.875rem;
-  --text-code--line-height: 1.5;
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.5;
   --text-base: 1.0625rem;
   --text-base--line-height: 1.6;
   --text-lg: 1.25rem;
-  --text-lg--line-height: 1.45;
+  --text-lg--line-height: 1.4;
   --text-xl: 1.5rem;
   --text-xl--line-height: 1.25;
   --text-2xl: 2rem;
   --text-2xl--line-height: 1.15;
-  --text-3xl: 2.625rem;
-  --text-3xl--line-height: 1.08;
 
   --radius-sm: 2px;
-  --radius-md: 3px;
-  --radius-lg: 4px;
-  /* The die-cut chamfer's bevel (the chamfer utility), not a rounding. */
-  --radius-chamfer: 18px;
-
-  --shadow-sm: 0 1px 2px oklch(0.21 0.02 255 / 0.06);
-  --shadow-md: 0 1px 2px oklch(0.21 0.02 255 / 0.05), 0 10px 28px -12px oklch(0.21 0.02 255 / 0.16);
-  --shadow-lift: 0 2px 4px oklch(0.21 0.02 255 / 0.06), 0 18px 40px -16px oklch(0.21 0.02 255 / 0.28);
+  --radius-md: 4px;
 
   --ease-out: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
   --container-column: 46rem;
-  --container-wide: 76rem;
+  --container-wide: 80rem;
   --container-measure: 65ch;
 
-  --animate-shimmer: shimmer 1.4s var(--ease-out) infinite;
   --animate-pulse-dot: pulse-dot 2s var(--ease-out) infinite;
-  --animate-enter: enter 260ms var(--ease-out-expo) both;
-  --animate-indeterminate: indeterminate 1.6s var(--ease-in-out) infinite;
-  --animate-ring: ring 2.4s var(--ease-out) infinite;
-
-  @keyframes shimmer {
-    from {
-      background-position: 100% 0;
-    }
-    to {
-      background-position: -100% 0;
-    }
-  }
+  --animate-enter: enter 500ms var(--ease-out-expo) both;
 
   @keyframes pulse-dot {
     0% {
-      box-shadow: 0 0 0 0 oklch(0.52 0.15 262 / 0.45);
+      box-shadow: 0 0 0 0 oklch(0.8 0.09 256 / 0.45);
     }
     70%,
     100% {
-      box-shadow: 0 0 0 9px oklch(0.52 0.15 262 / 0);
+      box-shadow: 0 0 0 8px oklch(0.8 0.09 256 / 0);
     }
   }
 
   @keyframes enter {
     from {
       opacity: 0;
-      transform: translateY(6px);
+      transform: translateY(8px);
     }
     to {
       opacity: 1;
       transform: none;
-    }
-  }
-
-  @keyframes ring {
-    from {
-      transform: scale(1);
-      opacity: 0.9;
-    }
-    to {
-      transform: scale(3.4);
-      opacity: 0;
-    }
-  }
-
-  @keyframes indeterminate {
-    from {
-      transform: translateX(-100%);
-    }
-    to {
-      transform: translateX(200%);
     }
   }
 }
@@ -181,6 +99,8 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     scroll-padding-top: 1.5rem;
+    color-scheme: dark;
+    background: var(--color-bg);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -190,7 +110,6 @@
   }
 
   body {
-    background: var(--color-bg);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: var(--text-base);
@@ -224,20 +143,20 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-hum-ink);
+    outline: 2px solid var(--color-link);
     outline-offset: 3px;
   }
 
   ::selection {
-    background: var(--color-valley);
+    background: var(--color-link-line);
     color: var(--color-ink);
   }
 
   /* The parts the browser draws carry the palette too. */
   :root {
-    accent-color: var(--color-blue);
-    caret-color: var(--color-blue);
-    scrollbar-color: var(--color-mountain) var(--color-bg);
+    accent-color: var(--color-link);
+    caret-color: var(--color-link);
+    scrollbar-color: var(--color-line-strong) var(--color-bg);
   }
 
   /* Every animation and transition has a still alternative. */
@@ -255,38 +174,46 @@
 
 /* Type roles. Screens name the role, never the size, so one change here moves every screen. */
 @utility type-display {
-  font-size: clamp(2.75rem, 1.1rem + 5vw, 5.5rem);
-  line-height: 0.92;
-  font-weight: 700;
-  font-style: italic;
-  text-transform: uppercase;
-  letter-spacing: -0.01em;
+  font-size: clamp(2.875rem, 1.6rem + 3.5vw, 4.875rem);
+  line-height: 0.94;
+  font-weight: 800;
+  font-variation-settings: "FLAR" 100, "VOLM" 100;
+  letter-spacing: -0.025em;
 }
 
 @utility type-title {
-  font-size: clamp(1.875rem, 1.4rem + 1.6vw, 2.75rem);
+  font-size: clamp(2.125rem, 1.5rem + 2vw, 3.25rem);
   line-height: 1;
-  font-weight: 700;
-  font-style: italic;
-  text-transform: uppercase;
-  letter-spacing: -0.005em;
+  font-weight: 800;
+  font-variation-settings: "FLAR" 100, "VOLM" 100;
+  letter-spacing: -0.02em;
 }
 
 @utility type-heading {
   font-size: var(--text-xl);
   line-height: var(--text-xl--line-height);
   font-weight: 700;
-  letter-spacing: -0.015em;
+  font-variation-settings: "FLAR" 100, "VOLM" 60;
+  letter-spacing: -0.01em;
 }
 
 @utility type-subheading {
   font-size: var(--text-lg);
   line-height: var(--text-lg--line-height);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.005em;
 }
 
-/* Values people copy: ids, memos, hashes. */
+/* A time or a share, read at a glance: large and light beside the heavy titles. */
+@utility type-figure {
+  font-size: clamp(2.75rem, 1.9rem + 2.6vw, 4rem);
+  line-height: 1;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Values people copy: links and hashes. */
 @utility mono {
   font-family: var(--font-mono);
   font-size: 0.94em;
@@ -296,79 +223,4 @@
 
 @utility num {
   font-variant-numeric: tabular-nums;
-}
-
-/* Spec labels: ids, readings, statuses. Martian Mono, small caps-height, tracked. */
-@utility spec {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.5;
-  font-weight: 450;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-}
-
-/* The 60-degree lean. Children set `lean-back` to stand upright again. */
-@utility lean {
-  transform: skewX(-30deg);
-}
-
-@utility lean-back {
-  transform: skewX(30deg);
-}
-
-/*
- * The sheet's die-cut corner: top-left and bottom-right chamfered (top-right is where a gold flag sits). Where the browser can
- * bevel a corner (corner-shape), the border follows the cut; elsewhere the corner stays square.
- */
-@utility chamfer {
-  @supports (corner-shape: bevel) {
-    border-radius: var(--radius-chamfer) 0 var(--radius-chamfer) 0;
-    corner-shape: bevel;
-  }
-}
-
-/*
- * The dark stage: the same roles, for a section lit from one side. Everything inside (buttons, notes,
- * fields) follows, because every component names roles and never a colour. Gold and its dark label stay.
- * Contrast on night: ink 17:1, ink-2 11:1, muted 6.6:1, blue-deep 8:1.
- */
-@layer base {
-  .night {
-    --color-bg: var(--color-night);
-    --color-white: oklch(0.21 0.006 260);
-    --color-surface: oklch(0.24 0.008 260);
-    --color-surface-2: oklch(0.29 0.009 260);
-    --color-line: oklch(0.31 0.009 260);
-    --color-line-strong: oklch(0.45 0.01 260);
-    --color-ink: var(--color-on-night);
-    --color-ink-2: var(--color-on-night-2);
-    --color-muted: oklch(0.66 0.008 260);
-    --color-blue: oklch(0.6 0.15 262);
-    --color-blue-deep: oklch(0.78 0.1 258);
-    --color-blue-soft: oklch(0.28 0.05 262);
-    --color-valley: oklch(0.42 0.1 260);
-    --color-action: var(--color-on-night);
-    --color-action-soft: oklch(0.28 0.05 262);
-    --color-action-line: oklch(0.42 0.08 262);
-    --color-hum: oklch(0.6 0.15 262);
-    --color-hum-ink: oklch(0.78 0.1 258);
-    --color-hum-soft: oklch(0.28 0.05 262);
-    --color-match: oklch(0.78 0.1 258);
-    --color-match-soft: oklch(0.28 0.05 262);
-    --color-match-line: oklch(0.42 0.08 262);
-    --color-mismatch: oklch(0.76 0.13 27);
-    --color-mismatch-soft: oklch(0.27 0.06 27);
-    --color-mismatch-line: oklch(0.42 0.1 27);
-    --color-neutral: oklch(0.8 0.01 260);
-    --color-neutral-soft: oklch(0.26 0.008 260);
-    --color-neutral-line: oklch(0.4 0.01 260);
-    --color-warn: oklch(0.82 0.11 82);
-    --color-warn-soft: oklch(0.27 0.04 80);
-    --color-warn-line: oklch(0.42 0.07 80);
-    background: var(--color-bg);
-    color: var(--color-ink);
-    color-scheme: dark;
-  }
 }

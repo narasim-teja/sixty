@@ -9,12 +9,11 @@ import {
   Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type BufferGeometry,
 } from "three";
 import { trunkGeometry, wedgeGeometry } from "./geometry.ts";
+import type { Inks } from "../../../ui/inks.ts";
 import { poseOf, Spring, type Pose, type Step } from "./motion.ts";
 import { GAP, INNER, NOTCH, OUTER, ringAt } from "./shape.ts";
 import { FRAGMENT, SHADOW_FRAGMENT, VERTEX } from "./shaders.ts";
 import { secondsPerRing, type Relief } from "./track.ts";
-
-export interface Inks { night: string; bone: string; blue: string; gold: string }
 
 /** What the pointer is over: the trunk or the wedge, and how far out, 0 (first second) to 1 (last). */
 export interface Touch { on: "trunk" | "wedge"; along: number }
@@ -223,7 +222,7 @@ export function createTrunkScene(canvas: HTMLCanvasElement, inks: Inks, still: b
       return w && Math.abs(w.theta) > GAP && on(along) ? { on: "trunk", along } : null;
     },
     notch() {
-      scratch.set(0, -NOTCH, 3.5).applyMatrix4(group.matrixWorld);
+      scratch.set(0, -NOTCH, small ? 2.9 : 3.3).applyMatrix4(group.matrixWorld);
       const facing = scratch.z > 1.2;
       scratch.project(camera);
       return { x: ((scratch.x + 1) / 2) * width, y: ((1 - scratch.y) / 2) * height, facing };
