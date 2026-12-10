@@ -78,7 +78,8 @@ many places. A short clip can be given a narrower search window instead.
 ## Limits
 
 - **It needs hum.** Outdoors, or on battery far from anything plugged in, there is none; the hum
-  check says so. iPhone Camera-app video filters the hum out; Voice Memos keeps it.
+  check says so. iPhone Camera-app video often loses it: the first ones we tried had no usable hum, a
+  later one was dated. Voice Memos keeps it.
 - **One grid, one keeper.** The Eastern Interconnection only (the US east of the Rockies apart from
   most of Texas, and central and eastern Canada apart from Québec), from the moment the keeper started:
   Sat, Dec 5, 2026, 07:09 UTC, with USB-frame timing since 14:39 UTC that day. The

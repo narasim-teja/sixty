@@ -28,8 +28,8 @@ signal processing, the statistics, what has been tested so far, and the papers b
 
 ## What it can't do
 
-- Find a time without hum. Outdoors there is often none, and the iPhone's Camera app filters it out.
-  Voice Memos next to a running fan works.
+- Find a time without hum. Outdoors there is often none, and videos from the iPhone's Camera app often
+  lose it. Voice Memos next to a running fan works.
 - Date anything from another grid, or from before the log began. It covers the eastern US and Canada,
   except Québec and most of Texas.
 - Place short recordings reliably. Three minutes or more works best.
