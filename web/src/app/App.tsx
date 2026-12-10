@@ -64,7 +64,6 @@ export function App() {
           </div>
           <ul class="flex flex-wrap gap-x-5 gap-y-1 text-ink-2">
             <li><a href="/docs" class="inline-flex min-h-11 items-center">How it works</a></li>
-            <li><a href="/docs#api" class="inline-flex min-h-11 items-center">API</a></li>
             <li><a href={`mailto:${CONTACT}`} class="inline-flex min-h-11 items-center">{CONTACT}</a></li>
           </ul>
         </div>

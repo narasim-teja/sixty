@@ -1,4 +1,4 @@
-/** How it works, what the answer means, its limits, what happens to a recording, and the API. */
+/** How it works, what the answer means, its limits, and what happens to a recording. */
 import type { ComponentChildren } from "preact";
 import { getLog } from "../../api.ts";
 import { useResource } from "../../app/useResource.ts";
@@ -6,10 +6,7 @@ import { clock, day, duration, zoneName } from "../../format/time.ts";
 import { FoldRule } from "../../ui/FoldRule.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 
-/** Where others reach the API (in development, this page itself goes through a proxy). */
-const API = import.meta.env.VITE_PUBLIC_API as string;
-
-const SECTIONS = [["how", "How it works"], ["sure", "How sure is it?"], ["limits", "Limits"], ["privacy", "Your recording"], ["api", "API"]] as const;
+const SECTIONS = [["how", "How it works"], ["sure", "How sure is it?"], ["limits", "Limits"], ["privacy", "Your recording"]] as const;
 
 export function DocsScreen() {
   const [resource] = useResource(getLog);
@@ -65,17 +62,6 @@ export function DocsScreen() {
       <Section id="privacy" title="Your recording">
         <p>It is used for the check and deleted as soon as the check ends. Sixty keeps the result, the recording's hum readings and a fingerprint of the file, but not the audio or your IP address.</p>
         <p>Anyone with a result's link can open it. There is no list of results.</p>
-      </Section>
-
-      <Section id="api" title="API">
-        <p>The same one this page uses. No key is needed, and the limits are the same.</p>
-        <pre class="mono overflow-x-auto bg-surface p-4 text-code text-ink">{`curl --data-binary @clip.m4a ${API}/clips
-curl ${API}/clips/ID`}</pre>
-        <p>
-          The first call returns an <code class="mono">id</code>. Ask for it until <code class="mono">status</code> is <code class="mono">done</code>, then read{" "}
-          <code class="mono">answer</code>. To search another time, add <code class="mono">?from_unix=…&amp;to_unix=…</code> to the upload. The full
-          reference is at <a href={`${API}/docs`} target="_blank" rel="noopener">{API.replace("https://", "")}/docs</a>.
-        </p>
       </Section>
     </article>
   );

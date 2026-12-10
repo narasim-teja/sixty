@@ -11,7 +11,6 @@ export default defineConfig(({ command }) => ({
   plugins: [preact(), tailwindcss()],
   define: {
     "import.meta.env.VITE_API": JSON.stringify(command === "serve" ? "/api" : PUBLIC_API),
-    "import.meta.env.VITE_PUBLIC_API": JSON.stringify(PUBLIC_API),
   },
   server: {
     port: 5173, strictPort: true,
