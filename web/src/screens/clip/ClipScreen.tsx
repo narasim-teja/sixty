@@ -10,13 +10,13 @@ import { TraceChart } from "../../ui/TraceChart.tsx";
 import { loadDemo } from "../check/demo.ts";
 import { Outcome } from "../check/Outcome.tsx";
 import { Stage } from "../check/Stage.tsx";
-import { blank, exampleOf, matchOf, stepOf } from "../check/tracks.ts";
+import { blank, exampleOf, foundHum, stepOf } from "../check/tracks.ts";
 import { useClip } from "../check/useClip.ts";
 
 export function ClipScreen({ id }: { id: string }) {
   const { clip, error } = useClip(id);
   const [example] = useResource(loadDemo);
-  const match = useMemo(() => clip && matchOf(clip), [clip]);
+  const hum = useMemo(() => clip && foundHum(clip), [clip]);
   const log = useMemo(() => (example.status === "ready" ? exampleOf(example.value).log : null), [example.status]);
   if (!clip && error !== null) {
     return <div class="mx-auto max-w-column space-y-6 px-4 py-16 sm:px-6"><ProblemNote problem={describe(error)} /></div>;
@@ -27,8 +27,8 @@ export function ClipScreen({ id }: { id: string }) {
         title="When was it recorded?"
         lead={clip ? `Uploaded ${moment(clip.created_unix)}.` : "Loading the check…"}
         // Nothing until the check has loaded, so an answer's rings are the first ones seen.
-        grid={match?.grid ?? (clip && log)}
-        piece={match?.hum ?? (clip && blank)}
+        grid={hum ?? (clip && log)}
+        piece={hum ?? (clip && blank)}
         step={clip ? stepOf(clip) : "empty"}
       >
         {clip && (
@@ -46,7 +46,7 @@ export function ClipScreen({ id }: { id: string }) {
 function Evidence({ clip, a }: { clip: Clip; a: Answer }) {
   return (
     <div class="mx-auto max-w-column space-y-16 px-4 py-16 sm:px-6 sm:py-20">
-      {a.trace && <Match trace={a.trace} />}
+      {a.trace && <Hum trace={a.trace} />}
       {a.verdict === "not_found" && a.searched && (
         <section class="space-y-3 text-ink-2">
           <h2 class="type-heading text-ink">Where we looked</h2>
@@ -60,22 +60,18 @@ function Evidence({ clip, a }: { clip: Clip; a: Answer }) {
   );
 }
 
-/** The recording's hum drawn over the grid's, second by second. */
-function Match({ trace }: { trace: NonNullable<Answer["trace"]> }) {
-  const line = (mhz: (number | null)[]) => mhz.map((m, i) => ({ t: trace.start_unix + i, mhz: m }));
+/** The recording's hum, second by second: what was matched. */
+function Hum({ trace }: { trace: NonNullable<Answer["trace"]> }) {
   return (
     <figure class="space-y-4">
       <figcaption class="space-y-1">
-        <h2 class="type-heading">The same rings, as a graph</h2>
-        <p class="text-ink-2">The grid's drift that day, with the recording's on top.</p>
+        <h2 class="type-heading">The hum we matched</h2>
+        <p class="text-ink-2">This is the recording's own hum. It fits our log of the grid at this time, and at no other time we searched.</p>
       </figcaption>
       <div class="rounded-md border border-line px-2 pt-3 pb-1 sm:px-4">
-        <TraceChart label="The recording's hum over the grid's" points={line(trace.grid_mhz)} clip={line(trace.clip_mhz)} />
+        <TraceChart label="The recording's hum" points={trace.clip_mhz.map((mhz, i) => ({ t: trace.start_unix + i, mhz }))} />
       </div>
-      <ul class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-2">
-        <li class="flex items-center gap-2"><span aria-hidden="true" class="h-1.5 w-6 bg-grid" />The grid</li>
-        <li class="flex items-center gap-2"><span aria-hidden="true" class="h-0.5 w-6 bg-ink" />Your recording</li>
-      </ul>
+      <p class="text-sm text-muted">We don't show the log itself, because it could be used to fake a recording.</p>
     </figure>
   );
 }

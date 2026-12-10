@@ -15,7 +15,7 @@ import { ProblemNote } from "../../ui/ProblemNote.tsx";
 import { probeDuration, readLoudness } from "../check/media.ts";
 import { Found, Outcome } from "../check/Outcome.tsx";
 import { Stage } from "../check/Stage.tsx";
-import { blank, matchOf, stepOf, type Example } from "../check/tracks.ts";
+import { blank, foundHum, stepOf, type Example } from "../check/tracks.ts";
 import type { Track } from "../check/trunk/track.ts";
 import { useClip } from "../check/useClip.ts";
 import { savedBeforeLog, windowFor } from "../check/window.ts";
@@ -59,7 +59,7 @@ export function Check({ log, example, runExample }: {
     return () => clearTimeout(timer);
   }, [showing]);
 
-  const match = useMemo(() => clip && matchOf(clip), [clip]);
+  const hum = useMemo(() => clip && foundHum(clip), [clip]);
   const busy = progress !== null || (clip !== null && stepOf(clip) === "searching");
 
   const pick = (file: File | undefined) => {
@@ -110,8 +110,8 @@ export function Check({ log, example, runExample }: {
     <Stage
       id="try"
       title={"Shazam, but\u00a0for\u00a0time."}
-      grid={(showing === "seated" ? example?.grid : match?.grid) ?? example?.log ?? null}
-      piece={showing ? example!.hum : match?.hum ?? picked?.sound ?? (picked && blank)}
+      grid={(showing === "seated" ? example?.grid : hum) ?? example?.log ?? null}
+      piece={showing ? example!.hum : hum ?? picked?.sound ?? (picked && blank)}
       step={showing ?? (clip ? stepOf(clip) : picked ? "held" : "empty")}
       fill={progress ?? 1}
       inviting={over}
@@ -134,7 +134,7 @@ export function Check({ log, example, runExample }: {
           <Outcome clip={clip} arriving page={`/c/${clip.id}`}>
             <div class="flex flex-wrap items-center gap-2">
               <Button onClick={again}>Check another</Button>
-              {clip.answer && clip.answer.verdict !== "rejected" && <LinkButton href={`/c/${clip.id}`} variant="quiet">{match ? "See the evidence" : "Where we looked"}</LinkButton>}
+              {clip.answer && clip.answer.verdict !== "rejected" && <LinkButton href={`/c/${clip.id}`} variant="quiet">{hum ? "See the evidence" : "Where we looked"}</LinkButton>}
             </div>
           </Outcome>
         </div>

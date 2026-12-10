@@ -9,19 +9,22 @@ export function stepOf(clip: Clip): Step {
   return clip.status === "done" || clip.status === "failed" ? "lost" : "searching";
 }
 
-/** A recording's hum, and the grid's over the same seconds. */
-export interface Match { grid: Track; hum: Track }
-
 const track = (kind: "grid" | "hum", startUnix: number, values: (number | null)[]): Track => ({ kind, values, startUnix, seconds: values.length - 1 });
 
-/** Where a recording was found. Null while it isn't. */
-export function matchOf(clip: Clip): Match | null {
+/**
+ * A found recording's hum, where it was found; null while it isn't. The trunk's rings are drawn from it as
+ * well as the wedge: the grid's own readings stay on the server, because they would help someone forge hum.
+ */
+export function foundHum(clip: Clip): Track | null {
   const t = clip.answer?.trace;
-  return t ? { grid: track("grid", t.start_unix, t.grid_mhz), hum: track("hum", t.start_unix, t.clip_mhz) } : null;
+  return t ? track("hum", t.start_unix, t.clip_mhz) : null;
 }
 
 /** The real recording the site shows, and the stretch of the log around it. */
-export interface Example extends Match {
+export interface Example {
+  /** The recording's hum, and the grid's over the same seconds. */
+  hum: Track;
+  grid: Track;
   /** The four minutes it was found in: what the trunk is until something else is found. */
   log: Track;
   startUnix: number;

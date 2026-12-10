@@ -120,7 +120,7 @@ The page around it stays out of the way: near-black, bone-coloured text, one gol
 
 - **Night** (bg) carries everything. Surface steps are only for fields, notes and hover.
 - **Bone** (ink, ink-2, muted) is the lit wood, and all text.
-- **Grid blue** (grid) is the grid's own data: the low rings on the trunk, the lines along the cut, the grid's line in a chart. Its light step (link) is for links, focus and selection.
+- **Grid blue** (grid) is the grid's own data: the low rings on the trunk, the lines along the cut, the grid's line beside a recording's. Its light step (link) is for links, focus and selection.
 - **Gold** is the answer and the main action. It is a surface, never text.
 - **Red and amber** (bad, warn) are for failure and warnings. "Can't tell" is an answer, so it stays gray.
 
@@ -150,10 +150,10 @@ Square cuts. Radius is 2px on controls and 4px on fields, notes and charts. Circ
 ### Trunk (signature)
 three.js, loaded on demand, in `src/screens/check/trunk/`.
 - **Rings are data.** Time runs outward. Height is the reading; each ring line is five seconds, or more on a long recording. The blue line along each cut is the same readings as a graph. Only the bark, cracks and grain are invented.
-- **The wedge is the recording.** Once picked it shows its own loudness, read on the visitor's device. Once found it shows its hum, on the same scale as the grid's, so the two surfaces meet because the numbers do.
+- **The wedge is the recording.** Once picked it shows its own loudness, read on the visitor's device. Once found it shows its hum. In the example the trunk is the grid's log, on the same scale, so the two surfaces meet because the numbers do. For a visitor's recording the rings are its own hum too, and the words say so: the grid's readings never leave the server.
 - **Steps:** `empty` (the notch asks), `held` (the wedge hovers), `searching` (it tries the notch), `seated` (it drops, then gold spreads outward), `lost` (it stays out, dimmed).
 - **By hand:** hover or touch reads a ring, drag turns the trunk, arrow keys move along the rings, and "Hear the rings" sounds whatever is under the needle.
-- **Never shown:** the live log, or the grid's frequency now: either would help someone forge hum. The trunk carries the public four-minute example, or the seconds of the visitor's own recording.
+- **Never shown:** the live log, or the grid's frequency now: either would help someone forge hum. Nor the grid's readings for a visitor's recording, which would let someone check guessed hum. The trunk carries the public four-minute example, or the visitor's own hum.
 
 ### Proof
 The second thing on the home page, before any explanation: one real recording, what two copies of its file say, and what Sixty said about both. Sixty's answers sit on gold; the file's wrong date is struck out. Every figure here comes from a check we ran. Under it lies the slab.
@@ -171,7 +171,7 @@ The time is the result: large, with the zone beside it, the day under it, and th
 `Button`, `LinkButton`, `FileButton`. Primary is gold, secondary is outlined, quiet is a label. At least 44px tall on phones.
 
 ### Trace chart
-The grid as a thick blue line with the recording as a thin bone line over it. It is the trunk's plain version, and the one screen readers get a summary of.
+A found recording's hum as a thin bone line around 60 Hz. It is the trunk's plain version, and the one screen readers get a summary of.
 
 ## Do's and Don'ts
 

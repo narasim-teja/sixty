@@ -1,20 +1,18 @@
 /**
- * The grid's frequency as a blue line around 60 Hz, with a recording's own hum over it in ink. A
- * missing reading breaks the line; nothing is interpolated. Sized to its container (ResizeObserver),
- * so text is never stretched. Screen readers get the summary sentence.
+ * A recording's hum as a line around 60 Hz. A missing reading breaks the line; nothing is interpolated.
+ * Sized to its container (ResizeObserver), so text is never stretched. Screen readers get the summary
+ * sentence.
  */
 import { clock } from "../format/time.ts";
 import { hz, offsetWords } from "../format/grid.ts";
 import { runs, spanOf, type TracePoint } from "./trace.ts";
 import { useWidth } from "./useWidth.ts";
 
-export function TraceChart({ points, clip, height: fixedHeight, label }: {
+export function TraceChart({ points, height: fixedHeight, label }: {
   points: TracePoint[];
-  /** The recording's hum, over the same seconds. */
-  clip: TracePoint[];
   /** Default: shorter on narrow screens, so what follows the chart stays in view. */
   height?: number;
-  /** What the chart shows, for screen readers and the caption, e.g. "Grid frequency, 30 minutes". */
+  /** What the chart shows, for screen readers and the caption, e.g. "The recording's hum". */
   label: string;
 }) {
   const [box, width] = useWidth<HTMLDivElement>();
@@ -22,7 +20,7 @@ export function TraceChart({ points, clip, height: fixedHeight, label }: {
   const height = fixedHeight ?? (width < 480 ? 150 : 200);
   const valid = points.filter((p): p is { t: number; mhz: number } => p.mhz !== null);
   const last = valid.at(-1) ?? null;
-  const span = spanOf([...points, ...clip]);
+  const span = spanOf(points);
   const t0 = points[0]?.t ?? 0;
   const t1 = points.at(-1)?.t ?? t0 + 1;
 
@@ -40,7 +38,7 @@ export function TraceChart({ points, clip, height: fixedHeight, label }: {
   const ticks = [span, span / 2, 0, -span / 2, -span];
 
   const summary = last
-    ? `${label}. It ends at ${clock(last.t)} with the grid at ${hz(last.mhz)}, ${offsetWords(last.mhz)}.`
+    ? `${label}. It ends at ${clock(last.t)} at ${hz(last.mhz)}, ${offsetWords(last.mhz)}.`
     : `${label}. No readings in this window.`;
 
   return (
@@ -61,8 +59,7 @@ export function TraceChart({ points, clip, height: fixedHeight, label }: {
                 </text>
               </g>
             ))}
-            {path(points).map((d) => <path key={d} d={d} fill="none" class="stroke-grid" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />)}
-            {path(clip).map((d) => <path key={d} d={d} fill="none" class="stroke-ink" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />)}
+            {path(points).map((d) => <path key={d} d={d} fill="none" class="stroke-ink" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />)}
             <text x={pad.left} y={height - 6} class="fill-muted text-[12px] num">{clock(t0)}</text>
             <text x={pad.left + w} y={height - 6} text-anchor="end" class="fill-muted text-[12px] num">{clock(t1)}</text>
           </svg>

@@ -13,8 +13,8 @@ export interface Answer {
   uncertainty_s: number | null;
   chance_of_coincidence: number | null;
   searched: Window | null;
-  /** The clip's hum and the grid's over the clip's own seconds, mHz from 60 Hz. */
-  trace: { start_unix: number; clip_mhz: (number | null)[]; grid_mhz: (number | null)[] } | null;
+  /** When found: the clip's own hum, mHz from 60 Hz, one a second. The log's readings are never sent. */
+  trace: { start_unix: number; clip_mhz: (number | null)[] } | null;
   hum: { usable: boolean; harmonic: number; snr_db: number; usable_seconds: number; clip_seconds: number } | null;
 }
 

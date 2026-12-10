@@ -19,7 +19,7 @@ import { trunkScene, useScene } from "./useScene.ts";
 const LARGE = "(min-width: 1024px)";
 
 export function Trunk({ grid, piece, step, fill = 1, inviting = false, recordingSince = null, notch, class: cls = "" }: {
-  /** What the trunk's rings are; null until it has loaded. */
+  /** What the trunk's rings are: the grid's log, or a found recording's own hum. Null until it has loaded. */
   grid: Track | null;
   /** What the wedge carries, or null while there is none. */
   piece: Track | null;
@@ -121,7 +121,7 @@ export function Trunk({ grid, piece, step, fill = 1, inviting = false, recording
   return (
     <div class={cls}>
       <div
-        ref={box} role="slider" tabIndex={0} aria-label="The rings of the grid's log"
+        ref={box} role="slider" tabIndex={0} aria-label={grid?.kind === "hum" ? "The rings of the recording's hum" : "The rings of the grid's log"}
         aria-valuemin={0} aria-valuemax={grid?.seconds ?? 0} aria-valuenow={Math.round((reading?.along ?? 0) * (grid?.seconds ?? 0))}
         aria-valuetext={said.big ? `${said.big}, ${said.small}` : said.small}
         class={`relative isolate h-[max(18rem,44svh)] touch-pan-y select-none lg:absolute lg:inset-0 lg:h-auto focus-visible:outline-offset-[-6px] ${holding ? "cursor-grabbing" : "cursor-grab"}`}
@@ -178,11 +178,12 @@ function describe(r: Reading | null, grid: Track | null, piece: Track | null, se
     return { big: countdown(r.along * piece.seconds), small: "into your recording" };
   }
   if (!grid || grid.startUnix === null) return { big: "", small: "" };
-  if (!r) return { big: "", small: seated ? "These rings are the minutes it was recorded in. Touch one." : `These rings are four minutes from ${day(grid.startUnix)}. Touch one.` };
+  const own = grid.kind === "hum";
+  if (!r) return { big: "", small: own ? "These rings are the recording's own hum. Touch one." : seated ? "These rings are the minutes it was recorded in. Touch one." : `These rings are four minutes from ${day(grid.startUnix)}. Touch one.` };
   const { second, value } = valueAt(grid, r.along);
-  const yours = seated && piece ? valueAt(piece, r.along).value : null;
+  const yours = seated && piece && !own ? valueAt(piece, r.along).value : null;
   const at = grid.startUnix + second;
-  const its = value === null ? "no reading" : `the grid was at ${hz(value)}`;
+  const its = value === null ? "no reading" : `${own ? "the recording's hum" : "the grid"} was at ${hz(value)}`;
   // The day comes first: these rings are never now, and a bare time would read as if they were.
   return { big: clock(at), small: `${day(at)}: ${its}${yours === null ? "" : `, your recording at ${hz(yours)}`}` };
 }
