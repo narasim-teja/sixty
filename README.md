@@ -14,7 +14,7 @@ matched against that log. It covers the US Eastern grid, from December 5, 2026.
 | `keeper/` | [The Pi](keeper/README.md): uploading its log to S3 |
 | `web/` | The web app (Preact); `PRODUCT.md` and `DESIGN.md` say who it is for and how it looks |
 | `deploy/` | [The AWS setup](deploy/README.md) |
-| `docs/` | [How it works](docs/method.md), the [roadmap](docs/roadmap.md) and the research notes |
+| `docs/` | [How it works](docs/method.md), [what's next](docs/next.md), the [roadmap](docs/roadmap.md) and the research notes |
 | `data/` | Private recordings and logs, never in git |
 
 ## Run it
