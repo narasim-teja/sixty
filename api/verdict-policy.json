@@ -1,0 +1,16 @@
+{
+  "v": 2,
+  "id": "sell-floor-2026-12-09",
+  "sell": {
+    "min_usable_seconds": 100
+  },
+  "evidence": {
+    "min_n_eff": 5,
+    "min_valid_fraction": 0.8,
+    "min_null_locations": 200
+  },
+  "found": {
+    "max_p_false": 0.001,
+    "max_rms_mhz": 3
+  }
+}
