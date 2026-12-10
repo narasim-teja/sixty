@@ -125,6 +125,13 @@ def test_files_that_are_not_recordings_are_rejected(api, world, tmp_path):
         assert (a["verdict"], a["reason"]) == ("rejected", "undecodable"), path.name
 
 
+def test_a_file_that_takes_too_long_to_read_is_given_up_on(api, world, monkeypatch):
+    monkeypatch.setattr(limits, "DECODE_TIMEOUT_S", 0.001)
+    client, _ = api()
+    a = settle(client, send(client, world[0] / "clip.wav").json()["id"])["answer"]
+    assert (a["verdict"], a["reason"]) == ("rejected", "undecodable") and "within" in a["detail"]
+
+
 def test_a_window_without_the_true_time_does_not_find_it(api, world):
     client, _ = api()
     sent = send(client, world[0] / "clip.wav", from_unix=START + AT + 1800, to_unix=START + AT + 4800).json()

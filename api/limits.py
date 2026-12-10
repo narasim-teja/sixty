@@ -6,6 +6,7 @@ MIN_CLIP_S = 110
 MAX_CLIP_S = 600
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 UPLOAD_DEADLINE_S = 15 * 60
+DECODE_TIMEOUT_S = 60          # for ffprobe and for ffmpeg; a real clip takes a second or two
 
 # The log. The Pi's readings are trusted from here on: before 2026-12-05 14:40 UTC its samples were
 # not timed by USB frame and its minutes are mistimed.

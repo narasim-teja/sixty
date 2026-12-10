@@ -26,7 +26,7 @@ def check(path, uploaded_unix, window, series, policy):
     """
     out = {"verdict": "rejected", "reason": None, "detail": None, "hum": None, "searched": None, "scores": None, "trace": None, "log_needed_unix": None}
     try:
-        report = precheck(audio.decode(path, max_seconds=limits.MAX_CLIP_S), audio.DECODE_FS)
+        report = precheck(audio.decode(path, max_seconds=limits.MAX_CLIP_S, timeout_s=limits.DECODE_TIMEOUT_S), audio.DECODE_FS)
     except ClipRejected as e:
         return {**out, "reason": e.reason, "detail": e.detail}
     out["hum"] = report.to_json()
