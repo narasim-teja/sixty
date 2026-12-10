@@ -309,5 +309,5 @@ def test_the_web_app_has_words_for_every_reason():
     reasons = set(re.findall(r'return "(\w+)"|"?reason"?\]?(?:=|: | = )"(\w+)"|reason = "(\w+)" if', source))
     reasons = {r for group in reasons for r in group if r} | {"undecodable", "no_audio", "too_short", "too_long"}
     assert {"ambiguous", "no_hum", "outside_log", "log_behind", "no_reference"} <= reasons
-    words = (root / "web/src/screens/clip/answers.ts").read_text()
+    words = (root / "web/src/screens/check/answers.ts").read_text()
     assert [r for r in sorted(reasons - {"found"}) if f"  {r}: " not in words] == []
