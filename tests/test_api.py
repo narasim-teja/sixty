@@ -195,6 +195,19 @@ def test_uploads_are_limited_per_address(api):
     assert post("2001:db8::1") == 202
 
 
+def test_waiting_clips_count_toward_the_space_for_files(api, world, monkeypatch):
+    clip = world[0] / "clip.wav"
+    monkeypatch.setattr(limits, "MAX_STORED_BYTES", int(clip.stat().st_size * 1.5))
+    end = START + AT + CLIP_S
+    client, clock = api(minutes=AT // 60, now=end)
+    clip_id = send(client, clip).json()["id"]
+    settle(client, clip_id, until=("waiting",))
+    assert send(client, clip).status_code == 503
+    clock.t = end + limits.LOG_WAIT_MAX_S
+    settle(client, clip_id)
+    assert send(client, clip).status_code == 202            # its file is gone
+
+
 def test_no_log_means_no_uploads(api):
     client, _ = api(minutes=0)
     assert client.post("/clips", content=b"x").status_code == 503

@@ -22,6 +22,9 @@ MAX_SEARCH_S = 4 * 86400
 UPLOADS_PER_HOUR = 10
 CLIPS_AT_ONCE = 2              # uploads in progress
 UPLOADS_IN_FLIGHT = 24
-BACKLOG = 40
+BACKLOG = 40                   # clips queued or being checked
+# The files of every clip not finished yet, waiting ones too. Uploads in progress come on top: together at
+# most 6 + 24 x 0.2 = about 11 GB of the server's 20 GB disk.
+MAX_STORED_BYTES = 6 * 2 ** 30
 WORKERS = 2
 MAX_ATTEMPTS = 2               # a clip whose check dies with the process this often is given up on

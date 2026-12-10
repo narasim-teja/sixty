@@ -66,7 +66,7 @@ def build(log, data_dir, web_origin=None, ip_header=None, now=time.time):
         size = declared_size(request)
         if await asyncio.to_thread(log.series) is None:       # it may have to read the log first
             raise HTTPException(503, "the log is not available yet")
-        if clips.backlog() >= limits.BACKLOG:
+        if clips.backlog() >= limits.BACKLOG or clips.stored_bytes() + size > limits.MAX_STORED_BYTES:
             raise HTTPException(503, "too many clips are waiting; try again in a minute", {"retry-after": "60"})
         clip_id = uuid.uuid4().hex
         with gate.enter(client(request, ip_header)):

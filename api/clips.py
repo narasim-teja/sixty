@@ -65,6 +65,10 @@ class Clips:
     def backlog(self):
         return self._all("SELECT count(*) AS n FROM clips WHERE status IN ('queued', 'checking')")[0]["n"]
 
+    def stored_bytes(self):
+        """The size of every file kept: those of clips not finished yet, including the waiting ones."""
+        return self._all("SELECT coalesce(sum(bytes), 0) AS n FROM clips WHERE status IN ('queued', 'checking', 'waiting')")[0]["n"]
+
     def add(self, clip_id, sha256, size, window):
         """Queue the clip whose file is already at path(clip_id)."""
         with self._changed:
