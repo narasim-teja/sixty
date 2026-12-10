@@ -20,7 +20,7 @@ MAX_SEARCH_S = 4 * 86400
 # One address, and everyone together.
 UPLOADS_PER_HOUR = 10
 CLIPS_AT_ONCE = 2              # uploads in progress
-UPLOADS_IN_FLIGHT = 8
+UPLOADS_IN_FLIGHT = 24
 BACKLOG = 40
 WORKERS = 2
 MAX_ATTEMPTS = 2               # a clip whose check dies with the process this often is given up on
