@@ -3,7 +3,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
 /** The deployed API. */
-const PUBLIC_API = "https://api-next.sixty.narasim.me";
+const PUBLIC_API = "https://api.sixty.narasim.me";
 
 // In development the page calls /api, passed on to $API (default: the deployed one), because the API
 // only answers pages on the real site.

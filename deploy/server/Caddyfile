@@ -1,5 +1,5 @@
 # HTTPS and its certificate. No access log: client addresses are never written down.
-api-next.sixty.narasim.me {
+api.sixty.narasim.me {
 	reverse_proxy 127.0.0.1:8000 {
 		header_up X-Real-IP {remote_host}
 	}
