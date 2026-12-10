@@ -12,6 +12,7 @@ matched against that log. It covers the US Eastern grid, from December 5, 2026.
 | `research/` | Clip manifest, calibration, grid-model fitting, splice analysis |
 | `api/` | The web API (FastAPI, SQLite); `verdict-policy.json` holds the thresholds for "found" |
 | `keeper/` | [The Pi](keeper/README.md): uploading its log to S3 |
+| `web/` | The web app (Preact); `PRODUCT.md` and `DESIGN.md` say who it is for and how it looks |
 | `deploy/` | [The AWS setup](deploy/README.md) |
 | `docs/` | [How it works](docs/method.md), the [roadmap](docs/roadmap.md) and the research notes |
 | `data/` | Private recordings and logs, never in git |
@@ -41,6 +42,15 @@ Add `?from_unix=&to_unix=` to the upload if you know roughly when the recording 
 four days before the upload are searched. A clip that isn't found while the log is still behind the
 upload is `waiting`, and is checked again when the log catches up. The file is deleted after the check.
 Settings are listed in `api/app.py`, limits in `api/limits.py`.
+
+## The web app
+
+```sh
+cd web && bun install
+bun run dev                                # localhost:5173, using the deployed API
+API=http://localhost:8000 bun run dev      # or a local one
+bun test && bun run build
+```
 
 On a recording host, `uv sync --group capture` adds the sound-card libraries.
 

@@ -1,6 +1,8 @@
 """The API against a synthetic log and clips with known truth. Nothing is mocked but the clock."""
 import json
+import re
 import time
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -96,6 +98,11 @@ def test_a_clip_is_dated_and_its_file_deleted(api, world, tmp_path):
     assert abs(a["start_unix"] - (START + AT)) <= 1
     assert a["chance_of_coincidence"] <= POLICY["found"]["max_p_false"]
     assert a["hum"]["harmonic"] == 120
+    trace = a["trace"]                      # the clip's own seconds, and the grid under them
+    assert trace["start_unix"] - a["start_unix"] in range(0, 10)
+    assert len(trace["clip_mhz"]) == len(trace["grid_mhz"]) <= CLIP_S
+    pairs = [(c, g) for c, g in zip(trace["clip_mhz"], trace["grid_mhz"]) if c is not None and g is not None]
+    assert len(pairs) > CLIP_S * 0.8 and np.std([c - g for c, g in pairs]) < 3
     assert list((tmp_path / "data/clips").iterdir()) == []
 
 
@@ -121,7 +128,7 @@ def test_a_window_without_the_true_time_does_not_find_it(api, world):
     client, _ = api()
     sent = send(client, world[0] / "clip.wav", from_unix=START + AT + 1800, to_unix=START + AT + 4800).json()
     a = settle(client, sent["id"])["answer"]
-    assert a["verdict"] == "not_found" and a["start_unix"] is None
+    assert a["verdict"] == "not_found" and a["start_unix"] is None and a["trace"] is None
     assert a["searched"] == {"from_unix": START + AT + 1800, "to_unix": START + AT + 4800}
 
 
@@ -249,3 +256,14 @@ def test_verdict_rules(change, reason):
 
 def test_the_shortest_accepted_clip_can_reach_the_verdict():
     assert limits.MIN_CLIP_S - 9 >= POLICY["sell"]["min_usable_seconds"]
+
+
+def test_the_web_app_has_words_for_every_reason():
+    """The reasons are strings in api/verdict.py, api/check.py, api/clips.py and enf's ClipRejected."""
+    root = Path(__file__).resolve().parents[1]
+    source = "".join((root / f).read_text() for f in ("api/verdict.py", "api/check.py", "api/clips.py"))
+    reasons = set(re.findall(r'return "(\w+)"|"?reason"?\]?(?:=|: | = )"(\w+)"|reason = "(\w+)" if', source))
+    reasons = {r for group in reasons for r in group if r} | {"undecodable", "no_audio", "too_short", "too_long"}
+    assert {"ambiguous", "no_hum", "outside_log", "log_behind", "no_reference"} <= reasons
+    words = (root / "web/src/screens/clip/answers.ts").read_text()
+    assert [r for r in sorted(reasons - {"found"}) if f"  {r}: " not in words] == []

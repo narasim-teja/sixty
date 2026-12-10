@@ -1,0 +1,12 @@
+// The web app: web/dist served by Cloudflare as static assets, on sixty.narasim.me.
+//   cd web && bun run build && cd .. && bunx --bun wrangler deploy --config deploy/web.jsonc
+// The name and domain are the hackathon site's, so deploying this REPLACES that site.
+{
+  "name": "sixty-web",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "sixty.narasim.me", "custom_domain": true }]
+}
