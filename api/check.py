@@ -1,10 +1,12 @@
 """Checking one clip: decode, hum, search, verdict. Pure: the same clip, log and times give the same answer."""
 import math
 
+import numpy as np
+
 from enf import audio
 from enf.errors import ClipRejected
 from enf.hum import precheck
-from enf.search import search
+from enf.search import clip_vector, search
 
 from . import limits
 from .verdict import decide
@@ -19,9 +21,10 @@ def check(path, uploaded_unix, window, series, policy):
       hum       what the hum check measured
       searched  the span of recording starts looked at
       scores    the search's numbers
+      trace     when found: the clip's hum and the grid's, second by second (trace_of)
       log_needed_unix  the log must reach this second for the search to be complete
     """
-    out = {"verdict": "rejected", "reason": None, "detail": None, "hum": None, "searched": None, "scores": None, "log_needed_unix": None}
+    out = {"verdict": "rejected", "reason": None, "detail": None, "hum": None, "searched": None, "scores": None, "trace": None, "log_needed_unix": None}
     try:
         report = precheck(audio.decode(path, max_seconds=limits.MAX_CLIP_S), audio.DECODE_FS)
     except ClipRejected as e:
@@ -48,4 +51,19 @@ def check(path, uploaded_unix, window, series, policy):
 
     scores = search(report.best.readings, series, earliest, latest)
     reason = "no_reference" if scores is None else decide(scores, policy)
-    return {**out, "verdict": "found" if reason == "found" else "not_found", "reason": reason, "scores": scores}
+    out.update(verdict="found" if reason == "found" else "not_found", reason=reason, scores=scores)
+    if reason == "found":
+        out["trace"] = trace_of(report.best.readings, series, scores["best"]["start_unix"])
+    return out
+
+
+def trace_of(readings, series, start_unix):
+    """The match, to draw: mHz from 60 Hz each second, null where there is no reading. It covers only
+    the clip's own seconds, whose hum whoever has the clip already has, so it gives away no more of the
+    private log."""
+    first, clip = clip_vector(readings)
+    begin = start_unix + first
+
+    def plain(mhz):
+        return [None if np.isnan(x) else round(float(x), 1) for x in mhz]
+    return {"start_unix": begin, "clip_mhz": plain(clip), "grid_mhz": plain(series.mhz(begin, begin + len(clip)))}

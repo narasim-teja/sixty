@@ -57,7 +57,8 @@ def build(log, data_dir, web_origin=None, ip_header=None, now=time.time):
 
     app = FastAPI(title="Sixty", lifespan=lifespan)
     if web_origin:
-        app.add_middleware(CORSMiddleware, allow_origins=[web_origin], allow_methods=["GET", "POST"], allow_headers=["content-type"])
+        app.add_middleware(CORSMiddleware, allow_origins=[web_origin], allow_methods=["GET", "POST"],
+                           allow_headers=["content-type"], expose_headers=["retry-after"])
 
     @app.post("/clips", status_code=202)
     async def upload(request: Request, from_unix: Unix = None, to_unix: Unix = None):
@@ -111,6 +112,7 @@ def public(row):
             "uncertainty_s": s["offset_uncertainty_s"] if found else None,
             "chance_of_coincidence": s["p_false"] if found else None,
             "searched": r["searched"],
+            "trace": r["trace"],
             "hum": r["hum"] and {k: r["hum"][k] for k in ("usable", "harmonic", "snr_db", "usable_seconds", "clip_seconds")},
         }
     return out
