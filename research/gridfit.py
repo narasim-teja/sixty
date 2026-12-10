@@ -2,8 +2,7 @@
 
   python3 -m research gridfit [--minutes DIR] [--max-lag 3600]
 
-The synthetic grid decides how distinctive a minute of hum is in every search-power test and in the
-contract fixtures, so when it drifts from the real interconnection those tests quietly stop meaning
+The synthetic grid decides how distinctive a minute of hum is in every search-power test, so when it drifts from the real interconnection those tests quietly stop meaning
 anything. This measures the keeper log's autocorrelation and fits the three-timescale critically
 damped model the same way it was fitted on 2026-12-09 (least squares on the ACF at lags 1..3600 s),
 then prints the constants to paste into ``synth.py`` and a comparison against what is there now.

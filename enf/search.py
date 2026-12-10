@@ -66,7 +66,7 @@ class Fit:
     r: float | None
     valid_fraction: float
 
-    def contract(self):
+    def to_json(self):
         return {"start_unix": self.start_unix, "rms_mhz": self.rms_mhz, "level_mhz": self.level_mhz, "score": self.score}
 
 
@@ -166,7 +166,7 @@ def scan(scorer, series, c0, domain_from, domain_to, cfg):
 
         def per_location(v, fill):
             full = np.full(bs, fill, dtype=v.dtype)
-            full[a - b0:b - b0] = v
+            full[a - b0:b - b0] = v          # noqa: B023 (only called within this block)
             return full.reshape(per, ls)
         locs = b0 // ls - loc_base + np.arange(per)
         keep = (locs >= 0) & (locs < nloc)
@@ -209,8 +209,8 @@ def null_tail(scores, locations, k):
 
 def search(clip_readings, series, domain_from, domain_to, cfg: SearchConfig = DEFAULT_SEARCH, est_cfg=DEFAULT_ESTIMATOR):
     """clip_readings: estimator Readings in clip time. series: the reference (series.Series).
-    [domain_from, domain_to]: UTC bounds on the clip's first-sample time. Returns the contract's
-    SearchScores as a dict, or None if no start in the domain is usable."""
+    [domain_from, domain_to]: UTC bounds on the clip's first-sample time. Returns the
+    scores as a dict, or None if no start in the domain is usable."""
     c0, clip = clip_vector(clip_readings)
     n_valid = int(np.sum(~np.isnan(clip)))
     if n_valid == 0:
@@ -249,13 +249,13 @@ def search(clip_readings, series, domain_from, domain_to, cfg: SearchConfig = DE
     if np.isfinite(rival).any():
         j = int(np.argmin(rival))
         at = int((sc.ok_at if in_tol else sc.any_at)[j])
-        runner = scorer.fit(at, ref_at(at)).contract()
+        runner = scorer.fit(at, ref_at(at)).to_json()
 
     first_t, last_t = s_lo + c0, s_hi + c0 + scorer.n - 1
     touched = np.arange(first_t // 60 * 60, last_t // 60 * 60 + 60, 60)
     minutes = [int(m) for m in touched if np.any(~np.isnan(series.mhz(int(m), int(m) + 60)))]
     return {
-        "best": best.contract(),
+        "best": best.to_json(),
         "consistent_starts_unix": [[a, b] for a, b in runs],
         "places": places,
         "start_interval_unix": [s_lo, s_hi],

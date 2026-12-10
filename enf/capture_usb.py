@@ -92,7 +92,6 @@ class UsbFrameSource:
         self.name = f"{product} (usb {self.dev.getVendorID():04x}:{self.dev.getProductID():04x})"
 
     def __enter__(self):
-        usb1 = self.usb1
         self.blocks = queue.Queue()
         self.h = self.dev.open()
         if self.h.kernelDriverActive(self.iface):

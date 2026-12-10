@@ -187,7 +187,7 @@ def test_bad_uploads_are_refused_before_they_are_queued(api, world, monkeypatch)
 
 def test_uploads_are_limited_per_address(api):
     client, clock = api(ip_header="x-client")
-    post = lambda ip: client.post("/clips", content=b"x", headers={"x-client": ip}).status_code  # noqa: E731
+    post = lambda ip: client.post("/clips", content=b"x", headers={"x-client": ip}).status_code
     assert [post("2001:db8::1") for _ in range(limits.UPLOADS_PER_HOUR)] == [202] * limits.UPLOADS_PER_HOUR
     assert post("2001:db8::2") == 429                       # the same /64
     assert post("198.51.100.1") == 202
@@ -218,7 +218,7 @@ def test_no_log_means_no_uploads(api):
 
 def test_a_restart_resumes_open_clips_and_gives_up_on_one_that_kills_it(world, tmp_path):
     write_log(tmp_path / "log", world[1])
-    make = lambda: Clips(tmp_path / "data", Log(tmp_path / "log"), POLICY, Clock(START + LOG_S))  # noqa: E731
+    make = lambda: Clips(tmp_path / "data", Log(tmp_path / "log"), POLICY, Clock(START + LOG_S))
     clips = make()
     for name in ("resumed", "killer"):
         clips.path(name).write_bytes((world[0] / "clip.wav").read_bytes())

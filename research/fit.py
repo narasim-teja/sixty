@@ -19,7 +19,6 @@ import hashlib
 import json
 import math
 import time
-from pathlib import Path
 
 from . import paths
 from .calibrate import upper95
@@ -200,7 +199,7 @@ def run(a):
     print(f"[fit] wrote {out}")
     print(f"[fit] validation_ok={doc['validation_ok']} fit_ok={doc['fit_ok']} "
           f"(source {doc['source']['report']})")
-    print("[fit] candidate only: the shipped policy carries no curve (shipping one needs RECEIPT_VERSION 5)")
+    print("[fit] candidate only: the shipped policy carries no curve")
     for name, f in fits.items():
         print(f"[fit] {name}: {f['n_recordings']} recordings, curve {[c['multiplier'] for c in f['curve']]}, "
               f"validation_ok={f['validation_ok']}")

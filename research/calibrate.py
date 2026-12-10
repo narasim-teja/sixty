@@ -16,9 +16,9 @@ times come from the manifest's metadata (capture sidecars, field log, container 
 store's index, never from the search itself.
 
 The calibration claim is made only over trials the product can reach: clips with at least
-``sell.min_usable_seconds`` of usable hum, because a shorter clip is refused before payment and
+``sell.min_usable_seconds`` of usable hum, because a shorter clip is refused and
 never searches. Every trial records the score, whether the search gates pass (`would_verify`), and
-whether the whole journey would have sold and found it (`found`). The shipped policy has no
+whether the product would have accepted and found it (`found`). The shipped policy has no
 calibration curve, so `p_false_cal` equals the raw score; a candidate policy carrying a
 `found.p_false_curve` (from `research fit`) can be scored with `--policy` before anyone ships one.
 
@@ -313,8 +313,8 @@ def would_verify(scores, policy, p_cal):
 
 
 def is_found(scores, policy, p_cal, usable_seconds):
-    """The product's reachability: the search gates pass and the pre-check would have sold it.
-    A clip below sell.min_usable_seconds is refused before payment and never searches, so its
+    """The product's reachability: the search gates pass and the hum check would have accepted it.
+    A clip below sell.min_usable_seconds is refused and never searches, so its
     trials are not false-accusation risks and leave the calibration population."""
     return would_verify(scores, policy, p_cal) and usable_seconds >= policy["sell"]["min_usable_seconds"]
 
@@ -518,7 +518,7 @@ CAVEATS = [
     "cleaner signal than a phone clip. They are reported as their own stratum, never pooled "
     "silently with user clips.",
     "Only trials with at least sell.min_usable_seconds of usable hum enter the calibration claim: "
-    "the product refuses a shorter clip before payment, so it never searches and cannot falsely "
+    "the product refuses a shorter clip, so it never searches and cannot falsely "
     "accuse. Unsold trials stay in the report (n_unsold) and their would_verify is still shown for "
     "the power table, where it says what the search alone would have decided.",
     "p_false is the signal-layer score the shipped verdict decides on. p_false_cal is the same "

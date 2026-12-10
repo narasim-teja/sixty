@@ -3,7 +3,7 @@
 For every recording under ``data/clips/`` (plus anything passed with ``--extra``):
 
   - container metadata and a byte/PCM hash, so identical files and identical audio are visible;
-  - the free hum check exactly as the product runs it (``enf precheck``): best harmonic, SNR,
+  - the hum check exactly as the product runs it (``enf precheck``): best harmonic, SNR,
     usable seconds;
   - a truth resolved from metadata that predates any search, with every candidate and any
     disagreement between sources kept in the record;

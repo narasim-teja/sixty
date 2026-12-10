@@ -143,7 +143,7 @@ def consume(blocks, writer, dec, stamp, stop, log, stall_s=STALL_S, now=time.mon
             b = blocks.get(timeout=1)
         except queue.Empty:
             if now() - last > stall_s:
-                raise StreamStalled(f"no audio for {stall_s:.0f} s: the input stream stopped (card unplugged?)")
+                raise StreamStalled(f"no audio for {stall_s:.0f} s: the input stream stopped (card unplugged?)") from None
             continue
         last = now()
         deliver(b, writer, dec, stamp, log)

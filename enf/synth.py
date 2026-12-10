@@ -96,7 +96,7 @@ def write_raw_usb(directory, e, start_rel, seconds, card_ppm=-1000.0, fm_adev=2e
     frame_clocked=False the same audio is stored as a sample-clocked source stamped by arrival time,
     which is what capture did before it read the counts. breaks: stream positions (s) where one
     transfer is lost (a new run starts with the next)."""
-    from .capture import IN_FS, Block, Decimator, PortAudioSource, deliver, frame_stamp
+    from .capture import Block, Decimator, deliver, frame_stamp
     from .timebase import SampleTimebase, UsbFrameTimebase
     rng = np.random.default_rng(seed)
     dec = Decimator(SRC_FS, FS)

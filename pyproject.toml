@@ -14,6 +14,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest",
+    "ruff",
     "matplotlib",
     "httpx2>=2.18.1",
 ]
@@ -22,6 +23,14 @@ capture = ["sounddevice", "libusb1"]
 
 [tool.uv]
 package = false
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B"]
+ignore = [
+    "B905",     # zip() without strict=: pairing a list with its own tail is meant to stop short
+    "E731",     # named lambdas and
+    "E741",     # one-letter names read well in the maths
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

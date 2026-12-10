@@ -23,6 +23,7 @@ Needs [uv](https://docs.astral.sh/uv/) and `ffmpeg`.
 ```sh
 uv sync
 uv run pytest                                    # about 4 minutes
+uv run ruff check
 uv run python -m enf precheck clip.m4a           # does this clip carry usable hum?
 uv run python -m enf pack ref.series minutes/*.jsonl
 uv run python -m enf search clip.m4a --reference ref.series --from UNIX --to UNIX

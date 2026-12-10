@@ -1,4 +1,4 @@
-"""System clock offset from NTP, recorded with each minute (spec section 3).
+"""System clock offset from NTP, recorded with each minute.
 
 chrony (the Pi) reports it directly; macOS has sntp. Returns None when the offset is not known: no
 tool answers, or chrony is not synchronised (it then reports a meaningless 0 s). The minute record
