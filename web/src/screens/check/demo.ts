@@ -1,7 +1,7 @@
 /**
  * The home page's example (public/demo.json): a real phone recording's hum, second by second, and the
- * four minutes of grid log it was found in. Those minutes were made public with its receipt in the
- * hackathon version, so showing them gives away nothing new.
+ * four minutes of grid log it was found in. Those minutes are already public, so showing them
+ * gives away nothing new.
  */
 export interface Demo {
   start_unix: number;

@@ -14,8 +14,8 @@ RESEARCH = DATA / "research"
 MANIFEST = RESEARCH / "manifest.json"
 SERIES = RESEARCH / "series"
 
-# The live log: the Pi's backup, pulled every 5 minutes by a launchd job installed from the old repo
-# (sixty-hz, tools/keeper/backup-pull.sh). It lives outside ~/Desktop, which launchd may not read.
+# The live log: the Pi's backup, pulled every 5 minutes by a launchd job on the owner's Mac.
+# It lives outside ~/Desktop, which launchd may not read.
 PI_BACKUP = Path.home() / "Library" / "Application Support" / "sixty" / "pi-backup"
 PI_MINUTES = PI_BACKUP / "minutes"
 PI_RAW_INDEX = PI_BACKUP / "raw" / "index.jsonl"

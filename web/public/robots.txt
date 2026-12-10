@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
 Disallow: /c/
-Disallow: /r/
