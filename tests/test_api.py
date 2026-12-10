@@ -127,6 +127,7 @@ def test_files_that_are_not_recordings_are_rejected(api, world, tmp_path):
     for path in (playlist, concat):
         a = settle(client, send(client, path).json()["id"])["answer"]
         assert (a["verdict"], a["reason"]) == ("rejected", "undecodable"), path.name
+        assert str(tmp_path) not in a["detail"]           # nor where the server keeps it
 
 
 def test_an_answer_stored_with_the_logs_readings_does_not_show_them(api, world, tmp_path):

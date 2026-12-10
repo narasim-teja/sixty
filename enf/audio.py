@@ -20,9 +20,10 @@ def _run(cmd, timeout_s):
         raise ClipRejected("undecodable", f"{cmd[0]} could not read it within {timeout_s} s") from None
 
 
-def _last_line(stderr):
+def _last_line(stderr, path):
+    """What went wrong, without where the file is: whoever sent it sees this."""
     lines = [x for x in stderr.decode(errors="replace").splitlines() if x.strip()]
-    return lines[-1] if lines else "no detail"
+    return lines[-1].replace(f"file:{path}", "the file") if lines else "no detail"
 
 
 def decode(path, fs=DECODE_FS, max_seconds=None, timeout_s=None):
@@ -33,7 +34,7 @@ def decode(path, fs=DECODE_FS, max_seconds=None, timeout_s=None):
     probe = _run(
         ["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", *INPUT, f"file:{path}"], timeout_s)
     if probe.returncode != 0:
-        raise ClipRejected("undecodable", _last_line(probe.stderr))
+        raise ClipRejected("undecodable", _last_line(probe.stderr, path))
     if not probe.stdout.strip():
         raise ClipRejected("no_audio", "the file has no audio stream")
     limit = [] if max_seconds is None else ["-t", str(max_seconds + 1)]
@@ -41,7 +42,7 @@ def decode(path, fs=DECODE_FS, max_seconds=None, timeout_s=None):
         ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", *INPUT, f"file:{path}", *limit,
          "-vn", "-ac", "1", "-ar", str(fs), "-f", "f32le", "-"], timeout_s)
     if dec.returncode != 0:
-        raise ClipRejected("undecodable", _last_line(dec.stderr))
+        raise ClipRejected("undecodable", _last_line(dec.stderr, path))
     x = np.frombuffer(dec.stdout, dtype=np.float32).astype(np.float64)
     if max_seconds is not None and len(x) > max_seconds * fs:
         raise ClipRejected("too_long", f"the recording is longer than {max_seconds} s")
