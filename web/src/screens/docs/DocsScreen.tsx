@@ -37,7 +37,7 @@ export function DocsScreen({ log }: { log: Log | null }) {
 
       <Section id="record" title="Make a recording that works">
         <ul class="space-y-3">
-          <Item lead="Use Voice Memos on an iPhone.">Videos from the Camera app can work too, but they often lose the hum.</Item>
+          <Item lead="Use Voice Memos on an iPhone.">None of the Camera app videos we tried had enough hum to date.</Item>
           <Item lead="Get close to a motor.">Put the phone right next to a running fan, or low down behind a running fridge. On top of the fridge was too far away when we tried it.</Item>
           <Item lead="Record for three minutes or more.">Five is better. A movie playing in the background was fine when we tried it.</Item>
         </ul>
