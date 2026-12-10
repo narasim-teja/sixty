@@ -22,8 +22,9 @@ A Raspberry Pi in Boston measures the US Eastern grid every second and keeps a l
 December 5, 2026. Sixty pulls the hum out of a recording, tries it against every second of the log, and
 gives a time only if it fits in one place and a coincidence is unlikely. Otherwise it says it can't tell.
 
-Forensic labs call this Electric Network Frequency analysis. [METHOD.md](METHOD.md) has the signal
-processing, the statistics, and what has been tested so far.
+Forensic labs have dated recordings this way for two decades. They call it Electric Network Frequency
+analysis ([Grigoras, 2005](https://doi.org/10.1558/sll.2005.12.1.63)). [METHOD.md](METHOD.md) has the
+signal processing, the statistics, what has been tested so far, and the papers behind it.
 
 ## What it can't do
 
