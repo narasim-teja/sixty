@@ -5,7 +5,7 @@
  */
 import { HEIGHT, SHAPE_GLSL } from "./shape.ts";
 
-const NOISE = /* glsl */ `
+export const NOISE = /* glsl */ `
   float hash(vec3 p) {
     p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
     p *= 17.0;
@@ -21,8 +21,16 @@ const NOISE = /* glsl */ `
 `;
 
 /** The bark's map: once around the trunk, and from a little above the cut to its foot. */
-const BARK = /* glsl */ `
+const BARK_MAP = /* glsl */ `
   const float TURN = 6.28318530718, BARK_TOP = 1.0, BARK_TALL = ${(-(HEIGHT + 1)).toFixed(1)};
+`;
+/** Furrows that run up the trunk, deep and broken, at an angle round it and a height. Out is positive. */
+export const BARK = /* glsl */ `
+  ${BARK_MAP}
+  uniform sampler2D uBark;
+  float furrows(float theta, float y) {
+    return texture(uBark, vec2(theta / TURN, (y - BARK_TOP) / BARK_TALL)).r;
+  }
 `;
 
 /** Draws that map, once: the furrows are many layers of noise, and every pixel of bark looks them up several times. */
@@ -33,7 +41,7 @@ export const BARK_VERTEX = /* glsl */ `
 export const BARK_FRAGMENT = /* glsl */ `
   in vec2 vAcross;
   out vec4 map;
-  ${BARK}
+  ${BARK_MAP}
   ${NOISE}
   float furrows(float theta, float y) {
     vec3 p = vec3(sin(theta) * 5.6, y * 0.42, cos(theta) * 5.6);
@@ -48,7 +56,6 @@ export const BARK_FRAGMENT = /* glsl */ `
 `;
 
 const WOOD = /* glsl */ `
-  uniform sampler2D uBark;
   uniform sampler2D uData;
   uniform float uMix;      // 0 shows the old readings, 1 the new; the change runs outward
   uniform float uGrow;     // 0 is a flat cut, 1 its full relief; it rises outward
@@ -72,11 +79,6 @@ const WOOD = /* glsl */ `
     vec2 d = texture(uData, vec2(clamp(t, 0.0, 1.0), 0.5)).rg;
     float grown = smoothstep(0.0, 1.0, uGrow * 1.6 - 0.6 * t);
     return mix(d.r, d.g, turned(t)) * grown * smoothstep(0.0, 0.03, t) * smoothstep(1.0, 0.985, t) * mix(1.0, 0.1, treeAt(t));
-  }
-
-  // Furrows that run up the trunk, deep and broken. Out is positive.
-  float furrows(float theta, float y) {
-    return texture(uBark, vec2(theta / TURN, (y - BARK_TOP) / BARK_TALL)).r;
   }
 
   float inBark(float r) { return smoothstep(0.915, 0.935, r); }

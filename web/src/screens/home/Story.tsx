@@ -1,10 +1,9 @@
 /**
  * How it works, as one trunk that changes while the words scroll past it. It starts as a tree with
- * yearly rings, becomes the grid, gives up a slice (the example recording), and takes it back where it
- * fits. The labels point at real places on it: the tree's widest and narrowest ring, the example's
+ * yearly rings, becomes the grid, then gives up a slice (the example recording) and takes it back where
+ * it fits. The labels point at real places on it: the tree's widest and narrowest ring, the example's
  * fastest and slowest second.
  */
-import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { hz } from "../../format/grid.ts";
 import { clock, zoneName } from "../../format/time.ts";
@@ -15,7 +14,7 @@ import type { Step } from "../check/trunk/motion.ts";
 import type { Touch } from "../check/trunk/scene.ts";
 import { ringWidth } from "../check/trunk/shape.ts";
 import { reliefOf, spanOf, type Track } from "../check/trunk/track.ts";
-import { useScene } from "../check/trunk/useScene.ts";
+import { trunkScene, useScene } from "../check/trunk/useScene.ts";
 
 interface Label {
   on: Touch["on"];
@@ -28,31 +27,28 @@ interface Label {
   note: string;
 }
 
-const CHAPTERS: { title: string; body: ComponentChildren }[] = [
+const CHAPTERS: { title: string; body: string }[] = [
   {
     title: "Trees are dated the same way.",
-    body: "A tree adds a ring every year: wide in a wet year, narrow in a dry one. The order never repeats, so a plank from an old house can be matched to the exact years it grew.",
+    body: "A tree adds a ring a year, wide in a wet one and narrow in a dry one. Line up the pattern and you know which years a plank grew.",
   },
   {
-    title: "The power grid grows rings too.",
-    body: "Mains power in North America runs at 60 hertz, give or take. It speeds up and slows down by tiny amounts all day, by the same amount everywhere on the grid. Sixty writes that down every second. Draw it like a tree and you get this.",
+    title: "Electricity remembers time.",
+    body: "The power grid is meant to run at 60 hertz. It's always a hair fast or slow, and it drifts together from Boston to Chicago to Miami. A Raspberry Pi in Boston writes it down every second.",
   },
   {
     title: "Your recording has a slice of it.",
-    body: "Fridges, fans and chargers hum along with the grid, and microphones pick it up even when you don't hear it. Three minutes of audio holds three minutes of rings.",
-  },
-  {
-    title: "The slice only fits in one place.",
-    body: "Sixty tries it against every second of the last four days. Where the rings line up is when you pressed record.",
+    body: "Fans, fridges and chargers hum along, and microphones often catch it. Sixty tries that slice against its log until the rings line up. That's when you pressed record.",
   },
 ];
+const LAST = CHAPTERS.length - 1;
 
-/** How long the slice tries the notch before it drops. */
-const TRY_MS = 1900;
+/** In the last chapter the slice comes out, tries the notch, and drops: when each begins. */
+const TRY_AT_MS = 2400, FIT_AT_MS = 4300;
 
 export function Story({ example }: { example: Example | null }) {
   const [chapter, setChapter] = useState(0);
-  const [fitted, setFitted] = useState(false);
+  const [beat, setBeat] = useState<"held" | "searching" | "seated">("held");
   const words = useRef<HTMLOListElement>(null);
 
   // The chapter is whichever one crosses a line a little below the middle of the screen.
@@ -65,15 +61,15 @@ export function Story({ example }: { example: Example | null }) {
     return () => seen.disconnect();
   }, []);
   useEffect(() => {
-    setFitted(false);
-    if (chapter !== 3) return;
-    const timer = setTimeout(() => setFitted(true), TRY_MS);
-    return () => clearTimeout(timer);
+    setBeat("held");
+    if (chapter !== LAST) return;
+    const timers = [setTimeout(() => setBeat("searching"), TRY_AT_MS), setTimeout(() => setBeat("seated"), FIT_AT_MS)];
+    return () => timers.forEach(clearTimeout);
   }, [chapter]);
 
-  const step: Step = chapter < 2 ? "whole" : chapter === 2 ? "held" : fitted ? "seated" : "searching";
+  const step: Step = chapter < LAST ? "whole" : beat;
   const labels = useMemo(() => (example ? labelsOf(example) : null), [example]);
-  const shown = labels?.[chapter === 3 && !fitted ? 4 : chapter] ?? [];
+  const shown = labels?.[chapter < LAST ? chapter : beat] ?? [];
 
   return (
     <section id="how" aria-label="How it works" class="mx-auto max-w-wide px-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
@@ -84,10 +80,15 @@ export function Story({ example }: { example: Example | null }) {
       </div>
       <ol ref={words} class="pb-[12svh] lg:pb-0">
         {CHAPTERS.map(({ title, body }, i) => (
-          <li key={title} class="flex min-h-[54svh] flex-col justify-center lg:min-h-dvh">
+          <li key={title} class="flex min-h-[54svh] flex-col justify-center lg:min-h-[88vh]">
             <h2 class="type-title">{title}</h2>
             <p class="mt-5 max-w-[34rem] text-ink-2 sm:text-lg">{body}</p>
-            {i === 3 && <p class="mt-8"><LinkButton href="/#try" variant="primary" size="lg">Check a recording</LinkButton></p>}
+            {i === LAST && (
+              <p class="mt-8 flex flex-wrap gap-2">
+                <LinkButton href="/#try" variant="primary" size="lg">Check a recording</LinkButton>
+                <LinkButton href="/docs" variant="quiet" size="lg">How sure is it?</LinkButton>
+              </p>
+            )}
           </li>
         ))}
       </ol>
@@ -95,27 +96,27 @@ export function Story({ example }: { example: Example | null }) {
   );
 }
 
-/** What is pointed at in each chapter; the last entry is the moment before the slice fits. */
-function labelsOf({ grid, hum, startUnix }: Example): Label[][] {
+/** What is pointed at in each chapter, and at each beat of the last. While the slice is moving, nothing. */
+function labelsOf({ grid, hum, startUnix }: Example): Record<number | "held" | "searching" | "seated", Label[]> {
   // Among the outer rings, which are large enough to point at.
   const outer = Array.from({ length: 200 }, (_, i) => 0.5 + (i / 199) * 0.42);
   const best = (score: (along: number) => number) => outer.reduce((a, b) => (score(b) > score(a) ? b : a));
   const reading = (track: Track, along: number) => track.values[Math.round(along * (track.values.length - 1))] ?? 0;
   const fast = Array.from({ length: 200 }, (_, i) => 0.08 + (i / 199) * 0.86).reduce((a, b) => (reading(grid, b) > reading(grid, a) ? b : a));
   const slow = best((a) => -reading(grid, a));
-  return [
-    [
+  return {
+    0: [
       { on: "trunk", along: best(ringWidth), theta: 2.5, to: "above", text: "Wide ring", note: "a wet year" },
       { on: "trunk", along: best((a) => -ringWidth(a)), theta: -2.4, to: "above", text: "Narrow ring", note: "a dry year" },
     ],
-    [
+    1: [
       { on: "trunk", along: fast, theta: -2.3, to: "above", text: hz(reading(grid, fast)), note: "running fast" },
       { on: "trunk", along: slow, theta: 2.45, to: "above", text: hz(reading(grid, slow)), note: "running slow" },
     ],
-    [{ on: "wedge", along: 0.72, theta: 0, to: "below", text: "A real phone recording", note: `${Math.round(hum.seconds / 60)} minutes of hum` }],
-    [{ on: "wedge", along: 0.5, theta: 0, to: "below", text: `${clock(startUnix)} ${zoneName(startUnix)}`, note: "when it was recorded" }],
-    [],
-  ];
+    held: [{ on: "wedge", along: 0.72, theta: 0, to: "below", text: "The desk fan", note: `${Math.round(hum.seconds / 60)} minutes of hum` }],
+    searching: [],
+    seated: [{ on: "wedge", along: 0.5, theta: 0, to: "below", text: `${clock(startUnix)} ${zoneName(startUnix)}`, note: "when it was recorded" }],
+  };
 }
 
 function Model({ example, tree, step, labels }: { example: Example; tree: boolean; step: Step; labels: Label[] }) {
@@ -123,7 +124,7 @@ function Model({ example, tree, step, labels }: { example: Example; tree: boolea
   const canvas = useRef<HTMLCanvasElement>(null);
   const tags = useRef<(HTMLDivElement | null)[]>([]);
   const { scene, failed } = useScene({
-    box, canvas,
+    load: trunkScene, box, canvas,
     framing: (w, h) => ({ x: 0.5, y: 0.53, zoom: Math.min(0.9, (w / h) * 1.06) }),
     onFrame: (scene) => labels.forEach(({ on, along, theta, to }, i) => {
       const el = tags.current[i], { clientWidth: w, clientHeight: h } = box.current!;

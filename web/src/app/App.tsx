@@ -14,7 +14,7 @@ import { Home } from "../screens/home/Home.tsx";
 const CONTACT = "reddy@narasim.me";
 
 const TITLES: Record<Route["name"], string> = {
-  home: "Sixty: when was this recorded?",
+  home: "Sixty: Shazam, but for time",
   clip: "Your check · Sixty",
   docs: "How it works · Sixty",
   missing: "Not found · Sixty",

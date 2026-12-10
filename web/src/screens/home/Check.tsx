@@ -36,7 +36,12 @@ interface Picked {
 /** How long the example tries the notch before it fits: about as long as a real check. */
 const EXAMPLE_SEARCH_MS = 2600;
 
-export function Check({ log, example }: { log: Log | null; example: Example | null }) {
+export function Check({ log, example, runExample }: {
+  log: Log | null;
+  example: Example | null;
+  /** Play the example each time this goes up. */
+  runExample: number;
+}) {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [over, setOver] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -81,6 +86,13 @@ export function Check({ log, example }: { log: Log | null; example: Example | nu
     setProblem(null);
   };
 
+  // Asked for while a recording is on its way: that one comes first.
+  useEffect(() => {
+    if (runExample === 0 || busy || !example) return;
+    again();
+    setShowing("searching");
+  }, [runExample]);
+
   const send = async () => {
     if (!picked) return;
     setProblem(null);
@@ -97,12 +109,13 @@ export function Check({ log, example }: { log: Log | null; example: Example | nu
   return (
     <Stage
       id="try"
-      title={"Your audio has a clock in\u00a0it."}
+      title={"Shazam, but\u00a0for\u00a0time."}
       grid={(showing === "seated" ? example?.grid : match?.grid) ?? example?.log ?? null}
       piece={showing ? example!.hum : match?.hum ?? picked?.sound ?? (picked && blank)}
       step={showing ?? (clip ? stepOf(clip) : picked ? "held" : "empty")}
       fill={progress ?? 1}
       inviting={over}
+      recordingSince={log && !log.stale ? log.start_unix : null}
       onFile={{ over: setOver, drop: pick }}
       notch={
         <label for="recording" class="block w-20 cursor-pointer py-3 text-center text-xs leading-tight font-semibold text-ink lg:w-40 lg:text-sm">
@@ -131,12 +144,12 @@ export function Check({ log, example }: { log: Log | null; example: Example | nu
         <Ready picked={picked} log={log} problem={problem} onSend={send} onPick={pick} />
       ) : (
         <div class="space-y-5">
-          <p class="text-ink-2 sm:text-lg">Anything recorded near a plug catches the power grid's hum, and the hum never repeats. Sixty logs it every second, so it can tell when your recording was made.</p>
+          <p class="text-ink-2 sm:text-lg">Upload a recording and find out when it was made, from the power grid's hum hidden in the sound.</p>
           <div class="flex flex-wrap items-center gap-2">
             <FileButton id="recording" onPick={pick} accept={ACCEPT} variant="primary" size="lg">Check a recording</FileButton>
-            {example && <Button variant="quiet" size="lg" onClick={() => setShowing("searching")}>Watch an example</Button>}
+            {example && <Button variant="quiet" size="lg" onClick={() => setShowing("searching")}>Try an example</Button>}
           </div>
-          <p class="text-sm text-muted">Free, no account. It needs three minutes or more of audio or video, recorded near something plugged in, in the eastern US or Canada.</p>
+          <p class="text-sm text-muted">Free, no account. Works on three minutes or more of audio or video, recorded near something plugged in, in the eastern US or Canada.</p>
           <Behind log={log} />
         </div>
       )}
@@ -150,7 +163,7 @@ function ExampleWords({ example, found, children }: { example: Example; found: b
     return (
       <div class="space-y-2">
         <h2 class="type-heading">Looking for where it fits</h2>
-        <p class="text-ink-2">The slice is a real phone recording of ours.</p>
+        <p class="text-ink-2">This is our desk fan: three minutes, recorded on an iPhone.</p>
       </div>
     );
   }

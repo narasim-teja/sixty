@@ -5,15 +5,16 @@
  */
 import {
   ClampToEdgeWrapping, Color, DataTexture, DataUtils, DepthTexture, DoubleSide, GLSL3, Group, HalfFloatType, LinearFilter, Matrix4, Mesh,
-  NearestFilter, OrthographicCamera, PerspectiveCamera, Plane, PlaneGeometry, Raycaster, RepeatWrapping, RGFormat, Scene, ShaderMaterial, UnsignedIntType,
+  NearestFilter, OrthographicCamera, PerspectiveCamera, Plane, Raycaster, RGFormat, Scene, ShaderMaterial, UnsignedIntType,
   Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type BufferGeometry,
 } from "three";
+import { bakeBark } from "./bark.ts";
 import { trunkGeometry, wedgeGeometry } from "./geometry.ts";
 import type { Inks } from "../../../ui/inks.ts";
 import { poseOf, Spring, type Pose, type Step } from "./motion.ts";
 import { GAP, INNER, NOTCH, OUTER, place, ringAt } from "./shape.ts";
-import { BARK_FRAGMENT, BARK_VERTEX, FRAGMENT, SHADOW_FRAGMENT, VERTEX } from "./shaders.ts";
-import { secondsPerRing, type Relief } from "./track.ts";
+import { FRAGMENT, SHADOW_FRAGMENT, VERTEX } from "./shaders.ts";
+import { sample, secondsPerRing, type Relief } from "./track.ts";
 
 /** What the pointer is over: the trunk or the wedge, and how far out, 0 (first second) to 1 (last). */
 export interface Touch { on: "trunk" | "wedge"; along: number }
@@ -108,16 +109,6 @@ class Piece {
   }
 }
 
-/** The relief at a share of its length, on a Catmull-Rom curve, so the light runs smoothly over it. */
-function sample(levels: ArrayLike<number>, at: number): number {
-  const n = levels.length;
-  if (n === 0) return 0;
-  const x = at * (n - 1), i = Math.floor(x), f = x - i;
-  const p = (k: number) => levels[Math.min(n - 1, Math.max(0, k))]!;
-  const a = p(i - 1), b = p(i), c = p(i + 1), d = p(i + 2);
-  return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
-}
-
 const radiusOf = (along: number) => INNER + along * (OUTER - INNER);
 
 export function createTrunkScene(canvas: HTMLCanvasElement, inks: Inks, still: boolean): TrunkScene {
@@ -141,14 +132,7 @@ export function createTrunkScene(canvas: HTMLCanvasElement, inks: Inks, still: b
   depth.minFilter = depth.magFilter = NearestFilter;
   const shadowMap = new WebGLRenderTarget(shadowSize, shadowSize, { depthTexture: depth });
 
-  const bark = new WebGLRenderTarget(small ? 2048 : 4096, 512, { type: HalfFloatType, wrapS: RepeatWrapping, depthBuffer: false });
-  const map = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ glslVersion: GLSL3, vertexShader: BARK_VERTEX, fragmentShader: BARK_FRAGMENT, depthTest: false }));
-  map.frustumCulled = false;
-  renderer.setRenderTarget(bark);
-  renderer.render(map, light);
-  renderer.setRenderTarget(null);
-  map.geometry.dispose();
-  (map.material as ShaderMaterial).dispose();
+  const bark = bakeBark(renderer, small);
 
   const rgb = (hex: string) => new Color(hex);                                   // linear, for the light
   const shown = (hex: string) => new Color(hex).convertLinearToSRGB();           // as it is on the page

@@ -51,3 +51,13 @@ export function valueAt(track: Track, along: number): { second: number; value: n
   const i = Math.round(along * (track.values.length - 1));
   return { second: Math.round(along * track.seconds), value: track.values[i] ?? null };
 }
+
+/** The relief at a share of its length, on a Catmull-Rom curve, so the light runs smoothly over it. */
+export function sample(levels: ArrayLike<number>, at: number): number {
+  const n = levels.length;
+  if (n === 0) return 0;
+  const x = at * (n - 1), i = Math.floor(x), f = x - i;
+  const p = (k: number) => levels[Math.min(n - 1, Math.max(0, k))]!;
+  const a = p(i - 1), b = p(i), c = p(i + 1), d = p(i + 2);
+  return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
+}

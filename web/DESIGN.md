@@ -145,7 +145,7 @@ Square cuts. Radius is 2px on controls and 4px on fields, notes and charts. Circ
 ## Components
 
 ### Stage
-`Stage` is the trunk with words over it: the title at its top left, what to do or what was found at its bottom left, and what a touched ring reads at its top right. On a phone they stack. The home page and every result page stand on it. Files can be dropped anywhere on it.
+`Stage` is the trunk with words over it: the title at its top left, what to do or what was found at its bottom left, and what a touched ring reads at its top right. Until one is touched, the home page counts the seconds recorded so far there. On a phone they stack. The home page and every result page stand on it. Files can be dropped anywhere on it.
 
 ### Trunk (signature)
 three.js, loaded on demand, in `src/screens/check/trunk/`.
@@ -153,10 +153,16 @@ three.js, loaded on demand, in `src/screens/check/trunk/`.
 - **The wedge is the recording.** Once picked it shows its own loudness, read on the visitor's device. Once found it shows its hum, on the same scale as the grid's, so the two surfaces meet because the numbers do.
 - **Steps:** `empty` (the notch asks), `held` (the wedge hovers), `searching` (it tries the notch), `seated` (it drops, then gold spreads outward), `lost` (it stays out, dimmed).
 - **By hand:** hover or touch reads a ring, drag turns the trunk, arrow keys move along the rings, and "Hear the rings" sounds whatever is under the needle.
-- **Never shown:** the live log. The trunk carries the public four-minute example, or the seconds of the visitor's own recording.
+- **Never shown:** the live log, or the grid's frequency now: either would help someone forge hum. The trunk carries the public four-minute example, or the seconds of the visitor's own recording.
+
+### Proof
+The second thing on the home page, before any explanation: one real recording, what two copies of its file say, and what Sixty said about both. Sixty's answers sit on gold; the file's wrong date is struck out. Every figure here comes from a check we ran. Under it lies the slab.
+
+### Slab
+The grid's log as a long piece of wood with the bark still on its edges, its height the readings, and the recording as a thinner piece carved by its own hum, lying on top. Drag the recording along: it can't sink into the wood, so it rides on the ridges everywhere but the one place it belongs, where it drops flush and turns to gold. How high it rides is worked out from the two sets of readings (`contact.ts`), not animated. Let go and it slides home. Without WebGL the two hums are drawn as a chart.
 
 ### Story
-How it works, on the home page: one trunk that stays put while four short chapters scroll past. It is a tree with yearly rings, then the grid, then gives up a slice, then takes it back in gold. Labels run up or down from a ring on a thin line, and point at real places: the example's fastest and slowest second, not any ring.
+How it works, on the home page: one trunk that stays put while three short chapters scroll past. It is a tree with yearly rings, then the grid, then gives up a slice that tries the notch and drops back in gold. Labels run up or down from a ring on a thin line, and point at real places: the example's fastest and slowest second, not any ring.
 
 ### Results
 The time is the result: large, with the zone beside it, the day under it, and the odds in one line. No tag, no link field: a result's page is its own link.
@@ -174,7 +180,7 @@ The grid as a thick blue line with the recording as a thin bone line over it. It
 - **Do** name the type role (`type-display`, `type-title`, `type-heading`, `type-subheading`, `type-figure`), never a raw size, for a heading.
 - **Do** give every motion a still version: with reduced motion the trunk goes straight to where each step ends.
 - **Do** keep the drawn version (`Drawing`) working; it stands in where there is no WebGL.
-- **Do** say when something is the example.
+- **Do** say when something is the example, and give the day with any time read off the rings: they are never live.
 - **Don't** add colours outside `theme.css`.
 - **Don't** put relief on the trunk that isn't a reading (the plain tree in the story is the one exception, and says it is a tree), or animate a result the API hasn't given.
 - **Don't** explain in the interface what the picture already shows.

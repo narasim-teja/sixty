@@ -5,19 +5,20 @@
  */
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { now } from "../../../app/clock.ts";
 import { hz } from "../../../format/grid.ts";
-import { clock, countdown } from "../../../format/time.ts";
+import { clock, countdown, day } from "../../../format/time.ts";
 import { Button } from "../../../ui/Button.tsx";
 import { Icon } from "../../../ui/Icon.tsx";
 import { createNeedle, PITCH, SPEED, STRETCH, type Needle } from "../wander.ts";
 import { Drawing } from "./Drawing.tsx";
 import type { Step } from "./motion.ts";
-import { reliefOf, secondsPerRing, spanOf, valueAt, type Track } from "./track.ts";
-import { useScene } from "./useScene.ts";
+import { reliefOf, spanOf, valueAt, type Track } from "./track.ts";
+import { trunkScene, useScene } from "./useScene.ts";
 
 const LARGE = "(min-width: 1024px)";
 
-export function Trunk({ grid, piece, step, fill = 1, inviting = false, notch, class: cls = "" }: {
+export function Trunk({ grid, piece, step, fill = 1, inviting = false, recordingSince = null, notch, class: cls = "" }: {
   /** What the trunk's rings are; null until it has loaded. */
   grid: Track | null;
   /** What the wedge carries, or null while there is none. */
@@ -26,6 +27,8 @@ export function Trunk({ grid, piece, step, fill = 1, inviting = false, notch, cl
   /** 0 to 1: how much of the recording has been sent. */
   fill?: number;
   inviting?: boolean;
+  /** When the recorder started, to count its seconds while nothing else is going on. */
+  recordingSince?: number | null;
   /** Set over the empty notch. */
   notch?: ComponentChildren;
   class?: string;
@@ -39,7 +42,7 @@ export function Trunk({ grid, piece, step, fill = 1, inviting = false, notch, cl
   const read = useRef<(r: Reading | null) => void>(() => {});
 
   const { scene, failed } = useScene({
-    box, canvas,
+    load: trunkScene, box, canvas,
     // Beside the words on a wide screen; filling its own box on a narrow one.
     framing: (w, h) => matchMedia(LARGE).matches
       ? { x: 0.655, y: 0.555, zoom: Math.min(1, (w * 0.63) / h) }
@@ -114,6 +117,7 @@ export function Trunk({ grid, piece, step, fill = 1, inviting = false, notch, cl
   };
 
   const said = useMemo(() => describe(reading, grid, piece, step === "seated"), [reading, grid, piece, step]);
+  const counting = !said.big && step === "empty" && recordingSince !== null;
   return (
     <div class={cls}>
       <div
@@ -140,8 +144,9 @@ export function Trunk({ grid, piece, step, fill = 1, inviting = false, notch, cl
       {notch && step === "empty" && scene && <div ref={tag} class="absolute top-0 left-0">{notch}</div>}
       <div class="pointer-events-none flex min-h-16 items-start justify-between gap-4 px-4 sm:px-6 lg:absolute lg:top-10 lg:right-[max(0px,calc((100%-80rem)/2))] lg:flex-col lg:items-end lg:gap-1 lg:text-right">
         <p aria-hidden="true" class="min-w-0 lg:min-h-15">
+          {counting && <Count since={recordingSince} />}
           {said.big && <span class="num block text-lg whitespace-nowrap text-ink lg:text-2xl lg:font-light">{said.big}</span>}
-          <span class="num block text-sm text-ink-2 lg:max-w-52">{said.small}</span>
+          <span class={`num text-sm text-ink-2 lg:ml-auto lg:block lg:max-w-60 ${counting ? "hidden" : "block"}`}>{said.small}</span>
         </p>
         {scene && grid && (
           <Button
@@ -155,6 +160,16 @@ export function Trunk({ grid, piece, step, fill = 1, inviting = false, notch, cl
   );
 }
 
+/** Every second of the grid recorded so far, going up as it is. */
+function Count({ since }: { since: number }) {
+  return (
+    <>
+      <span class="num block text-lg text-ink lg:text-2xl lg:font-light">{(now.value - since).toLocaleString()}</span>
+      <span class="block text-sm text-ink-2">seconds of the grid, and counting</span>
+    </>
+  );
+}
+
 interface Reading { on: "trunk" | "wedge"; along: number; sweeping?: boolean }
 
 /** What is under the needle, or with nothing under it, what the trunk is. */
@@ -163,9 +178,11 @@ function describe(r: Reading | null, grid: Track | null, piece: Track | null, se
     return { big: countdown(r.along * piece.seconds), small: "into your recording" };
   }
   if (!grid || grid.startUnix === null) return { big: "", small: "" };
-  if (!r) return { big: "", small: `Each ring is ${secondsPerRing(grid.seconds)} seconds of the grid. Touch one to read it.` };
+  if (!r) return { big: "", small: seated ? "These rings are the minutes it was recorded in. Touch one." : `These rings are four minutes from ${day(grid.startUnix)}. Touch one.` };
   const { second, value } = valueAt(grid, r.along);
   const yours = seated && piece ? valueAt(piece, r.along).value : null;
-  const its = value === null ? "No reading" : seated ? `Grid ${hz(value)}` : hz(value);
-  return { big: clock(grid.startUnix + second), small: yours === null ? its : `${its}, yours ${hz(yours)}` };
+  const at = grid.startUnix + second;
+  const its = value === null ? "no reading" : `the grid was at ${hz(value)}`;
+  // The day comes first: these rings are never now, and a bare time would read as if they were.
+  return { big: clock(at), small: `${day(at)}: ${its}${yours === null ? "" : `, your recording at ${hz(yours)}`}` };
 }

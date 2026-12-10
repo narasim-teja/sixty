@@ -6,6 +6,7 @@ import { poseOf, Spring } from "./screens/check/trunk/motion.ts";
 import { ringAt } from "./screens/check/trunk/shape.ts";
 import { reliefOf, spanOf, valueAt, type Track } from "./screens/check/trunk/track.ts";
 import { savedBeforeLog, windowFor } from "./screens/check/window.ts";
+import { restAt } from "./screens/home/slab/contact.ts";
 import type { Answer, Log } from "./api.ts";
 
 process.env.TZ = "America/New_York";
@@ -73,4 +74,13 @@ test("loudness follows the sound, quiet to loud", () => {
   expect(levels.length).toBe(60);
   expect(levels[2]!).toBeLessThan(levels[20]!);
   expect(Math.max(...levels)).toBeLessThanOrEqual(0.9);
+});
+
+test("the recording lies flush only where it belongs", () => {
+  const grid = Array.from({ length: 60 }, (_, i) => Math.sin(i / 4) + Math.sin(i / 9));
+  const recording = grid.slice(21, 51);
+  expect(restAt(grid, recording, 21)).toBeCloseTo(0);
+  const elsewhere = Array.from({ length: 31 }, (_, i) => i).filter((i) => i !== 21).map((i) => restAt(grid, recording, i));
+  expect(Math.min(...elsewhere)).toBeGreaterThan(0.05);
+  expect(restAt(grid, recording, 21.5)).toBeGreaterThan(0);
 });
