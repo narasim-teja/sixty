@@ -1,0 +1,9 @@
+[Unit]
+Description=Sixty keeper: upload every minute, once its record is written
+
+[Timer]
+OnCalendar=*-*-* *:*:20
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

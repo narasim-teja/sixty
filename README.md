@@ -11,6 +11,7 @@ matched against that log. It covers the US Eastern grid, from December 5, 2026.
 | `enf/` | Signal code: capture, frequency readings, the hum check, the search and its statistics |
 | `research/` | Clip manifest, calibration, grid-model fitting, splice analysis |
 | `api/` | The web API (FastAPI, SQLite); `verdict-policy.json` holds the thresholds for "found" |
+| `keeper/` | [The Pi](keeper/README.md): uploading its log to S3 |
 | `deploy/` | [The AWS setup](deploy/README.md) |
 | `docs/` | [How it works](docs/method.md), the [roadmap](docs/roadmap.md) and the research notes |
 | `data/` | Private recordings and logs, never in git |

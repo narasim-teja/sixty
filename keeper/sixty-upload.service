@@ -1,0 +1,22 @@
+[Unit]
+Description=Sixty keeper: upload minute records and raw audio to S3
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=sixty
+EnvironmentFile=/etc/sixty/keeper.env
+EnvironmentFile=/etc/sixty/upload.env
+ExecStart=/usr/bin/python3 /usr/local/lib/sixty/upload.py
+StateDirectory=sixty-upload
+TimeoutStartSec=15min
+# Recording comes first: this gets only spare CPU and disk time, and cannot write to the keeper's data.
+Nice=19
+CPUWeight=10
+IOSchedulingClass=idle
+MemoryMax=512M
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
