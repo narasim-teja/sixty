@@ -51,7 +51,8 @@ So Sixty measures the chance of coincidence from the clip's own fit against the 
    clip length. The union bound errs high; the tail fit, extrapolated past the lowest null scores,
    can err low, and on real data it did for one-minute clips searched over days (Measured, below).
    So a clip needs 110 s (100 clean seconds of hum) and a search without a time window covers the
-   four days before the upload, the widest it has been checked over.
+   two weeks before the upload, the widest it has been checked over. Nothing about the file itself,
+   such as its date, says where to look.
 
 Sixty says **found** only when `p_false` ≤ 0.001, the fit is in one place, its residual is at most
 3 mHz, the clip has enough clean readings, and the log has at least 200 minutes to fit the tail on. The
@@ -62,9 +63,12 @@ thresholds live in one file ([`api/verdict-policy.json`](api/verdict-policy.json
 | Test | Result |
 | --- | --- |
 | Calibration: clips cut from one half of the real keeper log (9.7 h), searched in the other half, 800 per length, 60–300 s | P(`p_false` ≤ x) ≤ x at x = 0.1, 0.01, 0.001: the number errs on the safe side |
-| Calibration on day holdouts: 2–5 min clips of a keeper's own audio searched against other whole days of the live log (3,532 searches, 257 recordings) | P(`p_false` ≤ x) ≤ x at all three; none called found (≤ 0.08% at 95%). One-minute clips over a day were optimistic (6.5% at x = 0.001) and are no longer accepted |
-| The same for phone recordings (141 searches, 9 recordings so far) | none called found, but `p_false` read 2–5× optimistic at x = 0.1 and 0.01: too few recordings to settle, and more are being collected. Here the one-place and residual gates, not `p_false` alone, keep the verdict safe |
-| Placement: the same clips searched where they belong | every one at its true second |
+| Calibration on the live log: 2–5 min clips of a keeper's own audio searched where they were not recorded, in single days and in all 5.7 days at once (4,258 searches, 257 recordings) | P(`p_false` ≤ x) ≤ x at all three; none called found (≤ 0.07% at 95%). One-minute clips over a day were optimistic (6.5% at x = 0.001) and are no longer accepted |
+| The same for phone recordings (155 searches, 9 recordings so far) | none called found, but `p_false` read 2–3× optimistic at x = 0.1 and 0.01: too few recordings to settle, and more are being collected. Here the one-place and residual gates, not `p_false` alone, keep the verdict safe |
+| Real hum taken from the live log, with a phone's noise added, searched in the rest of the log (17,910 searches of 110 to 300 s) | `p_false` ≤ 0.001 in 0.09%; 4 called found (0.02%) |
+| Two weeks of log, simulated with the real grid's statistics: noisy clips of 110, 180 and 300 s that were not recorded in it (9,000 searches) | `p_false` ≤ 0.001 in 0.1%, as it should be; 2 called found (0.02%). Slightly optimistic at 0.01 (1.3%) |
+| Clips that were recorded in those two weeks (300 per length) | found: 25% at 110 s, 87% at 180 s, 100% at 300 s |
+| Placement: clips of the real log searched where they belong | every one at its true second |
 | Power, median `p_false` in 10 h of log | 2 min: ~1e-3 · 3 min: ~1e-5 · 5 min: ~1e-7 |
 | A real iPhone Voice Memo, 3 min, near a desk fan | found at its true second ± 1 s, `p_false` 2e-6; identical through WhatsApp |
 | Real clips from before the log began | none placed |

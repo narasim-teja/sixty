@@ -13,10 +13,10 @@ DECODE_TIMEOUT_S = 60          # for ffprobe and for ffmpeg; a real clip takes a
 LOG_START_UNIX = 1_796_481_600
 LOG_STALE_S = 10 * 60          # a newest minute older than this means the keeper or its sync is behind
 LOG_WAIT_MAX_S = 20 * 60       # how long a clip waits for the log to reach its upload
-# The widest search, counted back from the upload or the end of the requested window. p_false has only
-# been checked on real data up to about four days: raise this only with a calibration run that covers
-# the new width.
-MAX_SEARCH_S = 4 * 86400
+# The widest search, counted back from the upload or the end of the requested window. p_false has been
+# checked on the real log up to 5.7 days and on simulated logs at 14 (METHOD.md, Measured); by 30 it reads
+# optimistic for short clips. Raise this only with a calibration run that covers the new width.
+MAX_SEARCH_S = 14 * 86400
 
 # One address, and everyone together.
 UPLOADS_PER_HOUR = 10
