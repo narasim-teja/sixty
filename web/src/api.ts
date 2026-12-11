@@ -67,11 +67,14 @@ async function get<T>(path: string): Promise<T> {
 export const getLog = () => get<Log>("/log");
 export const getClip = (id: string) => get<Clip>(`/clips/${id}`);
 
-/** Upload a recording. XMLHttpRequest, because fetch does not report upload progress. */
-export function uploadClip(file: File, window: Window | null, onProgress: (fraction: number) => void, signal: AbortSignal): Promise<Clip> {
+/**
+ * Upload a recording: its bytes and nothing else. Not its name, and not its date, because only the hum may say
+ * when it was made. XMLHttpRequest, because fetch does not report upload progress.
+ */
+export function uploadClip(file: File, onProgress: (fraction: number) => void, signal: AbortSignal): Promise<Clip> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${BASE}/clips${window ? `?from_unix=${window.from_unix}&to_unix=${window.to_unix}` : ""}`);
+    xhr.open("POST", `${BASE}/clips`);
     xhr.setRequestHeader("content-type", "application/octet-stream");
     xhr.upload.onprogress = (e) => onProgress(e.total ? e.loaded / e.total : 0);
     xhr.onerror = () => reject(new NetworkError("the upload did not get through"));

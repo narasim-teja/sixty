@@ -14,13 +14,13 @@ const LONGER = "Three minutes or more, right next to something plugged in, works
 /** Why a recording with usable hum could not be placed. */
 const NOT_FOUND: Record<string, string> = {
   no_reference: "The log has a gap where it might have been made.",
-  level_out_of_tolerance: "Its hum is too far from the grid's at every time we tried. It may be from another grid, or from before the last four days.",
+  level_out_of_tolerance: "Its hum is too far from the grid's at every time we tried. It may be from another grid, or from before the time we searched.",
   too_few_readings: `It doesn't have enough clean seconds of hum. ${LONGER}`,
   too_little_valid: `Other sounds cover too much of its hum. ${LONGER}`,
   too_few_locations: "The log is still too short to rule out a coincidence.",
   ambiguous: `It fits more than one time equally well. ${LONGER}`,
   not_distinct: `The best fit could still be a coincidence. ${LONGER}`,
-  poor_fit: "It doesn't fit anywhere we looked. It may be from another grid, or from before the last four days.",
+  poor_fit: "It doesn't fit anywhere we looked. It may be from another grid, or from before the time we searched.",
   log_behind: "The log hasn't reached the time it was made.",
 };
 

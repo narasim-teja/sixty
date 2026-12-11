@@ -50,8 +50,8 @@ function Evidence({ clip, a }: { clip: Clip; a: Answer }) {
       {a.verdict === "not_found" && a.searched && (
         <section class="space-y-3 text-ink-2">
           <h2 class="type-heading text-ink">Where we looked</h2>
-          <p>From {moment(a.searched.from_unix)} to {moment(a.searched.to_unix)}. That's the four days before you uploaded it, or before the file was last saved if that was earlier.</p>
-          <p>Copying or exporting a file can change its date. If yours is older, try the original. Sixty only covers the eastern US and Canada.</p>
+          <p>From {moment(a.searched.from_unix)} to {moment(a.searched.to_unix)}. That's everything in our log from the two weeks before you uploaded it. We can't date anything older.</p>
+          <p>Sixty only covers the eastern US and Canada.</p>
           <p>Not finding a time says nothing about whether a recording is genuine.</p>
         </section>
       )}

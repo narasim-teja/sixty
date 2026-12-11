@@ -5,9 +5,8 @@ import { loudness } from "./screens/check/media.ts";
 import { poseOf, Spring } from "./screens/check/trunk/motion.ts";
 import { ringAt } from "./screens/check/trunk/shape.ts";
 import { reliefOf, spanOf, valueAt, type Track } from "./screens/check/trunk/track.ts";
-import { savedBeforeLog, windowFor } from "./screens/check/window.ts";
 import { restAt } from "./screens/home/slab/contact.ts";
-import type { Answer, Log } from "./api.ts";
+import type { Answer } from "./api.ts";
 
 process.env.TZ = "America/New_York";
 const AT = 1796520338;
@@ -26,18 +25,6 @@ test("an answer says what it knows, and how well", () => {
 test("odds and durations read well", () => {
   expect([8.6e-6, 2.5e-9, 4e-10, 0].map(odds)).toEqual(["1 in 120,000", "1 in 400 million", "1 in 2.5 billion", "less than 1 in a trillion"]);
   expect([duration(45), duration(110), duration(180), duration(5.2 * 86400)]).toEqual(["45 seconds", "1 min 50 s", "3 min", "5 days"]);
-});
-
-test("an older file is searched for in the days before it was saved", () => {
-  const DAY = 86400, now = AT + 30 * DAY;
-  const log = { start_unix: AT, max_search_seconds: 4 * DAY } as Log;
-  const saved = (unix: number) => ({ lastModified: unix * 1000 });
-  expect(windowFor(saved(now - DAY), log, now)).toBeNull();
-  expect(windowFor(saved(now - 10 * DAY), log, now)).toEqual({ from_unix: now - 14 * DAY, to_unix: now - 10 * DAY });
-  // A date from before the log is said, not searched: it may only be wrong.
-  expect(savedBeforeLog(saved(AT - DAY), log)).toBe(true);
-  expect(windowFor(saved(AT - DAY), log, now)).toBeNull();
-  expect(windowFor(saved(now - 10 * DAY), null, now)).toBeNull();
 });
 
 test("the rings are the readings, on a scale the recording shares", () => {

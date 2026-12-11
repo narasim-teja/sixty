@@ -29,6 +29,7 @@ export function DocsScreen({ log }: { log: Log | null }) {
           When you check a recording, Sixty pulls out its hum, one reading a second, and slides it along the log. A long enough recording
           fits one place and no other. That place is when it was made.
         </p>
+        <p>Only the hum decides. Sixty never uses the file's name, its date or anything else written in it.</p>
         <p>
           Forensic labs have dated recordings this way for two decades. They call it Electric Network Frequency analysis:{" "}
           <a href="https://en.wikipedia.org/wiki/Electrical_network_frequency_analysis" target="_blank" rel="noopener">more on Wikipedia</a>.
@@ -50,7 +51,7 @@ export function DocsScreen({ log }: { log: Log | null }) {
         </p>
         <p>Sixty only gives a time when that chance is below 1 in 1,000, the fit is close, and it fits one time only. Otherwise it says it can't tell.</p>
         <p>
-          We tested it by searching for 266 recordings in stretches of the log where they could not have been made. In about 3,700 searches it
+          We tested it by searching for 266 recordings in stretches of the log where they could not have been made. In about 4,400 searches it
           never gave a time. Only 9 of those recordings came from phones, and the rest from the recorder itself.
         </p>
         <p>
@@ -64,7 +65,7 @@ export function DocsScreen({ log }: { log: Log | null }) {
           <Item lead="It needs hum.">Outdoors, or far from anything plugged in, there often is none.</Item>
           <Item lead="One grid.">{`The eastern US and Canada, except Québec and most of Texas.${since ? ` The log starts ${since}; nothing made before then can be dated.` : ""}`}</Item>
           <Item lead="Three minutes or more.">{`It takes ${log ? `${duration(log.clip.min_seconds)} to ${duration(log.clip.max_seconds)}` : "about 2 to 10 minutes"}, but short recordings often can't be told apart from a coincidence.`}</Item>
-          <Item lead="Four days back.">Sixty searches the four days before you upload. If the file was last saved before that, it searches the four days before it was saved. Copying a file can change that date, so send the original.</Item>
+          <Item lead="Two weeks back.">Sixty searches everything in the log from the two weeks before you upload, and can't date anything older.</Item>
           <Item lead="It doesn't detect edits or AI.">It tells you when the hum was recorded, and nothing about what was said. Someone with their own log of the grid could fake the hum.</Item>
         </ul>
       </Section>

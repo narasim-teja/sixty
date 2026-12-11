@@ -1,14 +1,13 @@
 /**
  * The first viewport, and the whole check: the claim, and the trunk it is about. Pick or drop a file and it
  * becomes the trunk's missing wedge, ridged with its own sound. It is sent at once, tried against the log, and
- * drops into place if it is found. It is held back only if the API would refuse it, or if it seems older
- * than the log. The API stays the authority.
+ * drops into place if it is found. It is held back only if the API would refuse it. The API stays the authority.
  */
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { Cancelled, uploadClip, type Clip, type Log, type Window } from "../../api.ts";
+import { Cancelled, uploadClip, type Clip, type Log } from "../../api.ts";
 import { describe, type Problem } from "../../app/problems.ts";
-import { day, duration } from "../../format/time.ts";
+import { duration } from "../../format/time.ts";
 import { Button, FileButton, LinkButton } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Note } from "../../ui/Note.tsx";
@@ -19,7 +18,6 @@ import { Stage } from "../check/Stage.tsx";
 import { blank, foundHum, stepOf, type Example } from "../check/tracks.ts";
 import type { Track } from "../check/trunk/track.ts";
 import { useClip } from "../check/useClip.ts";
-import { savedBeforeLog, windowFor } from "../check/window.ts";
 
 const ACCEPT = "audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.opus,.flac,.mp4,.mov,.webm";
 const megabytes = (bytes: number) => bytes / 2 ** 20;
@@ -98,7 +96,7 @@ export function Check({ log, example, runExample }: {
     setProgress(0);
     abort.current = new AbortController();
     try {
-      setSent(await uploadClip(picked.file, windowFor(picked.file, log), setProgress, abort.current.signal));
+      setSent(await uploadClip(picked.file, setProgress, abort.current.signal));
     } catch (error) {
       if (error instanceof Cancelled) again();
       else setProblem(describe(error));
@@ -107,7 +105,7 @@ export function Check({ log, example, runExample }: {
   };
   // As soon as its length is known, or known to be unreadable here.
   useEffect(() => {
-    if (picked && picked.seconds !== undefined && fixesFor(picked, log).length === 0 && !savedBeforeLog(picked.file, log)) void send();
+    if (picked && picked.seconds !== undefined && fixesFor(picked, log).length === 0) void send();
   }, [picked?.file, picked?.seconds]);
 
   return (
@@ -194,7 +192,6 @@ function Held({ picked, log, problem, onSend, onPick }: {
 }) {
   const { file, seconds } = picked;
   const fixes = fixesFor(picked, log);
-  const old = fixes.length === 0 && savedBeforeLog(file, log);
   return (
     <div class="space-y-5">
       <div>
@@ -204,16 +201,8 @@ function Held({ picked, log, problem, onSend, onPick }: {
         </p>
       </div>
       {fixes.map((f) => <Note key={f} tone="warn" title="We can't check this file" role="status"><p>{f}</p></Note>)}
-      {old && !problem && (
-        <Note tone="warn" title="This file may be too old" role="status">
-          <p>It was last saved on {day(file.lastModified / 1000)}. Sixty started logging on {day(log!.start_unix!)} and can't date anything older.</p>
-        </Note>
-      )}
       {problem && <ProblemNote problem={problem} onRetry={onSend} />}
-      <div class="flex flex-wrap items-center gap-2">
-        <FileButton onPick={onPick} accept={ACCEPT} variant={fixes.length || old ? "primary" : "secondary"}>Choose another</FileButton>
-        {old && !problem && <Button variant="quiet" disabled={seconds === undefined} onClick={onSend}>Check it anyway</Button>}
-      </div>
+      <FileButton onPick={onPick} accept={ACCEPT} variant={fixes.length ? "primary" : "secondary"}>Choose another</FileButton>
     </div>
   );
 }
